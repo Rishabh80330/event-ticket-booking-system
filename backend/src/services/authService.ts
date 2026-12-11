@@ -7,6 +7,7 @@ import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
 import { validateLoginInput, validateRegisterInput } from '../validators/authValidator';
 
 const BCRYPT_SALT_ROUNDS = 10;
+const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password.';
 
 export interface PublicUserDto {
   id: string;
@@ -69,13 +70,10 @@ export async function loginUser(payload: unknown): Promise<LoginResult> {
   const { email, password } = validateLoginInput(payload);
 
   const user = await User.findOne({ email }).select('+passwordHash');
-  if (!user) {
-    throw new UnauthorizedError('Invalid email or password.');
-  }
+  const isPasswordValid = user ? await bcrypt.compare(password, user.passwordHash) : false;
 
-  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
-  if (!isPasswordValid) {
-    throw new UnauthorizedError('Invalid email or password.');
+  if (!user || !isPasswordValid) {
+    throw new UnauthorizedError(INVALID_CREDENTIALS_MESSAGE);
   }
 
   const token = signAccessToken({

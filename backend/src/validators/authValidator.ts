@@ -44,18 +44,12 @@ function validateAndNormalizeEmail(rawEmail: unknown): string {
   return normalizedEmail;
 }
 
-/**
- * Validates and normalizes public user registration input.
- * Intentionally extracts only permitted fields so client-supplied roles are ignored.
- */
-export function validateRegisterInput(payload: unknown): RegisterInput {
-  const record = assertJsonObject(payload);
-
-  if (typeof record.name !== 'string') {
+function validateName(rawName: unknown): string {
+  if (typeof rawName !== 'string') {
     throw new BadRequestError('Name is required and cannot be empty.');
   }
 
-  const trimmedName = record.name.trim();
+  const trimmedName = rawName.trim();
   if (trimmedName.length === 0) {
     throw new BadRequestError('Name is required and cannot be empty.');
   }
@@ -64,24 +58,39 @@ export function validateRegisterInput(payload: unknown): RegisterInput {
     throw new BadRequestError(`Name must not exceed ${MAX_NAME_LENGTH} characters.`);
   }
 
-  const normalizedEmail = validateAndNormalizeEmail(record.email);
+  return trimmedName;
+}
 
-  if (typeof record.password !== 'string' || record.password.length === 0) {
+function validateRequiredPassword(rawPassword: unknown): string {
+  if (typeof rawPassword !== 'string' || rawPassword.length === 0) {
     throw new BadRequestError('Password is required.');
   }
 
-  if (record.password.length < MIN_PASSWORD_LENGTH) {
+  return rawPassword;
+}
+
+/**
+ * Validates and normalizes public user registration input.
+ * Intentionally extracts only permitted fields so client-supplied roles are ignored.
+ */
+export function validateRegisterInput(payload: unknown): RegisterInput {
+  const record = assertJsonObject(payload);
+  const name = validateName(record.name);
+  const email = validateAndNormalizeEmail(record.email);
+  const password = validateRequiredPassword(record.password);
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
     throw new BadRequestError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
   }
 
-  if (record.password.length > MAX_PASSWORD_LENGTH) {
+  if (password.length > MAX_PASSWORD_LENGTH) {
     throw new BadRequestError(`Password must not exceed ${MAX_PASSWORD_LENGTH} characters.`);
   }
 
   return {
-    name: trimmedName,
-    email: normalizedEmail,
-    password: record.password,
+    name,
+    email,
+    password,
   };
 }
 
@@ -90,14 +99,11 @@ export function validateRegisterInput(payload: unknown): RegisterInput {
  */
 export function validateLoginInput(payload: unknown): LoginInput {
   const record = assertJsonObject(payload);
-  const normalizedEmail = validateAndNormalizeEmail(record.email);
-
-  if (typeof record.password !== 'string' || record.password.length === 0) {
-    throw new BadRequestError('Password is required.');
-  }
+  const email = validateAndNormalizeEmail(record.email);
+  const password = validateRequiredPassword(record.password);
 
   return {
-    email: normalizedEmail,
-    password: record.password,
+    email,
+    password,
   };
 }
