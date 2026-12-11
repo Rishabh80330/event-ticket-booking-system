@@ -171,4 +171,98 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText(/full name/i)).toHaveValue('Alice Johnson');
     expect(screen.getByLabelText(/email/i)).toHaveValue('alice@example.com');
   });
+
+  it('enforces backend name (120) and password (128) max lengths, consecutive-dot email rejection, and aria-invalid', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRegisterPage();
+
+    const nameInput = screen.getByLabelText(/full name/i);
+    const emailInput = screen.getByLabelText(/email/i);
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    const confirmInput = screen.getByLabelText(/confirm password/i);
+    const submitBtn = screen.getByRole('button', { name: /create account/i });
+
+    await user.click(nameInput);
+    await user.paste('A'.repeat(121));
+    await user.type(emailInput, 'alice@example.com');
+    await user.type(passwordInput, 'Password123!');
+    await user.type(confirmInput, 'Password123!');
+    await user.click(submitBtn);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/120 characters/i);
+    expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Alice Johnson');
+    await user.clear(emailInput);
+    await user.type(emailInput, 'alice..bob@example.com');
+    await user.click(submitBtn);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
+    expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(emailInput);
+    await user.type(emailInput, 'alice@example.com');
+    await user.clear(passwordInput);
+    await user.clear(confirmInput);
+    const tooLongPassword = 'P'.repeat(129);
+    await user.click(passwordInput);
+    await user.paste(tooLongPassword);
+    await user.click(confirmInput);
+    await user.paste(tooLongPassword);
+    await user.click(submitBtn);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/128 characters/i);
+    expect(passwordInput).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('communicates partial success and guides user to sign in without re-registering when auto-login fails', async () => {
+    const user = userEvent.setup();
+    const registeredUser = {
+      id: 'user-1',
+      name: 'Alice Johnson',
+      email: 'alice@example.com',
+      role: 'user',
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ user: registeredUser }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Internal server error.' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderRegisterPage();
+
+    await user.type(screen.getByLabelText(/full name/i), 'Alice Johnson');
+    await user.type(screen.getByLabelText(/email/i), 'alice@example.com');
+    await user.type(screen.getByLabelText(/^password$/i), 'Password123!');
+    await user.type(screen.getByLabelText(/confirm password/i), 'Password123!');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      /account was created, but automatic sign-in failed/i
+    );
+    expect(screen.queryByRole('button', { name: /create account/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /continue to sign in/i })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+    expect(loadAuthSession()).toBeNull();
+  });
 });

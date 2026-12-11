@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAuthSession,
   isTokenExpired,
@@ -89,5 +89,30 @@ describe('authStorage', () => {
 
     expect(loadAuthSession()).toBeNull();
     expect(localStorage.getItem('eventease_auth')).toBeNull();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('handles localStorage access errors safely without crashing', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+
+    expect(loadAuthSession()).toBeNull();
+    expect(() =>
+      saveAuthSession({
+        token: createJwtWithExp(3600),
+        user: { id: '1', name: 'Alice', email: 'alice@example.com', role: 'user' },
+      })
+    ).not.toThrow();
+    expect(() => clearAuthSession()).not.toThrow();
   });
 });

@@ -106,4 +106,72 @@ describe('RouteGuards', () => {
     renderGuardedRoutes('/admin');
     expect(screen.getByText('Admin Dashboard')).toBeInTheDocument();
   });
+
+  it('preserves search and hash on post-auth redirect and never redirects authenticated users to /login or /register', () => {
+    saveAuthSession({
+      token: createValidToken('user'),
+      user: {
+        id: 'user-1',
+        name: 'Alice',
+        email: 'alice@example.com',
+        role: 'user',
+      },
+    });
+
+    function EventsLocationProbe() {
+      const location = useLocation();
+      return (
+        <div>
+          Events Target: {location.pathname}
+          {location.search}
+          {location.hash}
+        </div>
+      );
+    }
+
+    const { unmount } = render(
+      <AuthProvider>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/login',
+              state: { from: { pathname: '/events', search: '?category=concert', hash: '#top' } },
+            },
+          ]}
+        >
+          <Routes>
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<LoginProbe />} />
+            </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/events" element={<EventsLocationProbe />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    expect(screen.getByText('Events Target: /events?category=concert#top')).toBeInTheDocument();
+    unmount();
+
+    render(
+      <AuthProvider>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: '/login', state: { from: { pathname: '/register' } } },
+          ]}
+        >
+          <Routes>
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<LoginProbe />} />
+              <Route path="/register" element={<div>Register Page</div>} />
+            </Route>
+            <Route element={<ProtectedRoute />}>
+              <Route path="/events" element={<EventsLocationProbe />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    expect(screen.getByText('Events Target: /events')).toBeInTheDocument();
+  });
 });

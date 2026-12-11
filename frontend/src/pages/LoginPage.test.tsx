@@ -164,4 +164,54 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: /sign in/i })).toBeEnabled();
     expect(loadAuthSession()).toBeNull();
   });
+
+  it('rejects consecutive-dot email addresses with aria-invalid and preserves query/hash on redirect', async () => {
+    const user = userEvent.setup();
+    const token = createValidToken();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          user: { id: 'user-1', name: 'Alice', email: 'alice@example.com', role: 'user' },
+          token,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <AuthProvider>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: '/login',
+              state: { from: { pathname: '/bookings', search: '?status=confirmed', hash: '#list' } },
+            },
+          ]}
+        >
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/bookings" element={<div>Bookings Filtered</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    const emailInput = screen.getByLabelText(/email/i);
+    await user.type(emailInput, 'alice..bob@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'Password123!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
+    expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await user.clear(emailInput);
+    await user.type(emailInput, 'alice@example.com');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Bookings Filtered')).toBeInTheDocument();
+    });
+  });
 });
