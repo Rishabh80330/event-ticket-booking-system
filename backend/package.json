@@ -8,6 +8,7 @@
     "dev": "tsx watch src/server.ts",
     "verify:db": "tsx src/scripts/verifyDb.ts",
     "seed:admin": "tsx src/scripts/seedAdmin.ts",
+    "seed:demo": "tsx src/scripts/seedDemoEvents.ts",
     "build": "tsc",
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "start": "node dist/server.js",

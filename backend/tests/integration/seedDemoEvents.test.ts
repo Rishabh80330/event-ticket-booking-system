@@ -81,9 +81,13 @@ describe('Demo event seeding script (seedDemoEvents)', () => {
     expect(targetEvent).not.toBeNull();
 
     const originalName = targetEvent!.name;
+    const originalVenue = targetEvent!.venue;
+    const originalPrice = targetEvent!.ticketPrice;
+    const originalDateMs = targetEvent!.dateTime.getTime();
     const adjustedSeats = Math.max(0, targetEvent!.seatsAvailable - 3);
     targetEvent!.seatsAvailable = adjustedSeats;
     await targetEvent!.save();
+    const savedUpdatedAtMs = targetEvent!.updatedAt.getTime();
 
     const secondResult = await seedDemoEvents();
     expect(secondResult.createdCount).toBe(0);
@@ -96,7 +100,11 @@ describe('Demo event seeding script (seedDemoEvents)', () => {
     const reloaded = await Event.findById(targetEvent!._id);
     expect(reloaded).not.toBeNull();
     expect(reloaded!.name).toBe(originalName);
+    expect(reloaded!.venue).toBe(originalVenue);
+    expect(reloaded!.ticketPrice).toBe(originalPrice);
+    expect(reloaded!.dateTime.getTime()).toBe(originalDateMs);
     expect(reloaded!.seatsAvailable).toBe(adjustedSeats);
+    expect(reloaded!.updatedAt.getTime()).toBe(savedUpdatedAtMs);
   });
 
   it('never overwrites, modifies, or deletes existing concert records, users, or bookings', async () => {
@@ -162,12 +170,24 @@ describe('Demo event seeding script (seedDemoEvents)', () => {
     const totalEvents = await Event.countDocuments({});
     expect(totalEvents).toBe(3 + DEMO_EVENT_CATALOG.length);
 
-    const preservedConcert = await Event.findOne({ eventCode: 'DEMO-KA-2026' });
-    expect(preservedConcert).not.toBeNull();
-    expect(preservedConcert!.name).toBe('Karan Aujla — Demo Concert');
-    expect(preservedConcert!.venue).toBe('Demo Arena, Delhi NCR');
-    expect(preservedConcert!.ticketPrice).toBe(1250);
-    expect(preservedConcert!.seatsAvailable).toBe(14);
+    const preservedConcerts = await Event.find({
+      eventCode: { $in: ['DEMO-KA-2026', 'DEMO-HS-2026', 'DEMO-KG-2026'] },
+    }).sort({ eventCode: 1 });
+    expect(preservedConcerts).toHaveLength(3);
+
+    const byCode = new Map(preservedConcerts.map((item) => [item.eventCode, item]));
+    expect(byCode.get('DEMO-KA-2026')!.name).toBe('Karan Aujla — Demo Concert');
+    expect(byCode.get('DEMO-KA-2026')!.venue).toBe('Demo Arena, Delhi NCR');
+    expect(byCode.get('DEMO-KA-2026')!.ticketPrice).toBe(1250);
+    expect(byCode.get('DEMO-KA-2026')!.seatsAvailable).toBe(14);
+
+    expect(byCode.get('DEMO-HS-2026')!.name).toBe('Honey Singh — Demo Concert');
+    expect(byCode.get('DEMO-HS-2026')!.ticketPrice).toBe(1499);
+    expect(byCode.get('DEMO-HS-2026')!.seatsAvailable).toBe(80);
+
+    expect(byCode.get('DEMO-KG-2026')!.name).toBe('King — Demo Concert');
+    expect(byCode.get('DEMO-KG-2026')!.ticketPrice).toBe(999);
+    expect(byCode.get('DEMO-KG-2026')!.seatsAvailable).toBe(65);
 
     const preservedUser = await User.findById(existingUser._id);
     expect(preservedUser).not.toBeNull();
@@ -236,6 +256,44 @@ describe('Demo event seeding script (seedDemoEvents)', () => {
     expect(bookComedyRes.status).toBe(201);
     expect(bookComedyRes.body.seatsAvailable).toBe(comedyEvent.seatsAvailable - 1);
     expect(bookComedyRes.body.booking.eventSnapshot.category).toBe('comedy');
+  });
+
+  it('fails safely without partial writes when a catalog contains invalid or duplicate entries', async () => {
+    await expect(
+      seedDemoEvents(new Date(), [
+        {
+          eventCode: 'DEMO-MV-VALID-FIRST',
+          name: 'Valid Demo Film — Demo Screening',
+          venue: 'PVR ICON, Mumbai',
+          category: 'movies',
+          daysFromNow: 10,
+          hourUtc: 14,
+          ticketPrice: 400,
+          seatsAvailable: 20,
+        },
+        {
+          eventCode: 'DEMO-CM-INVALID',
+          name: 'Broken Demo Entry — Demo Show',
+          venue: 'Studio, Bengaluru',
+          category: 'comedy',
+          daysFromNow: 12,
+          hourUtc: 15,
+          ticketPrice: -50,
+          seatsAvailable: 10,
+        },
+      ])
+    ).rejects.toThrow(/non-negative/i);
+
+    expect(await Event.countDocuments({})).toBe(0);
+
+    await expect(
+      seedDemoEvents(new Date(), [
+        DEMO_EVENT_CATALOG[0],
+        { ...DEMO_EVENT_CATALOG[0], name: 'Duplicate Code Demo — Demo Screening' },
+      ])
+    ).rejects.toThrow(/duplicate eventCode/i);
+
+    expect(await Event.countDocuments({})).toBe(0);
   });
 
   it('refuses CLI execution when NODE_ENV is test', async () => {
