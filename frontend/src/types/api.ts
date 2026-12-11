@@ -62,3 +62,35 @@ export interface EventSearchParams {
   minPrice?: string | number;
   maxPrice?: string | number;
 }
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface EventSnapshotDto {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+}
+
+export interface BookingDto {
+  id: string;
+  user: string;
+  event: string;
+  eventSnapshot: EventSnapshotDto;
+  tickets: number;
+  totalPrice: number;
+  bookedAt: string;
+  status: BookingStatus;
+  cancelledAt: string | null;
+}
+
+export interface BookTicketsRequest {
+  tickets: number;
+}
+
+export interface BookTicketsResponse {
+  booking: BookingDto;
+  seatsAvailable: number;
+}
