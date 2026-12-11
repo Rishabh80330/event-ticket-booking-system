@@ -17,6 +17,12 @@ export class BadRequestError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(message: string) {
+    super(message, 401);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(message: string) {
     super(message, 409);

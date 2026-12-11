@@ -1,9 +1,10 @@
 import bcrypt from 'bcryptjs';
 import { USER_ROLES, UserRole } from '../constants/roles';
-import { ConflictError } from '../errors/AppError';
+import { ConflictError, UnauthorizedError } from '../errors/AppError';
 import User, { IUser } from '../models/User';
+import { signAccessToken } from '../utils/jwt';
 import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
-import { validateRegisterInput } from '../validators/authValidator';
+import { validateLoginInput, validateRegisterInput } from '../validators/authValidator';
 
 const BCRYPT_SALT_ROUNDS = 10;
 
@@ -12,6 +13,11 @@ export interface PublicUserDto {
   name: string;
   email: string;
   role: UserRole;
+}
+
+export interface LoginResult {
+  user: PublicUserDto;
+  token: string;
 }
 
 function toPublicUserDto(user: IUser): PublicUserDto {
@@ -53,4 +59,32 @@ export async function registerUser(payload: unknown): Promise<PublicUserDto> {
     }
     throw error;
   }
+}
+
+/**
+ * Authenticates an existing user by normalized email and bcrypt password comparison.
+ * Returns a generic 401 message on any credential mismatch to avoid user enumeration.
+ */
+export async function loginUser(payload: unknown): Promise<LoginResult> {
+  const { email, password } = validateLoginInput(payload);
+
+  const user = await User.findOne({ email }).select('+passwordHash');
+  if (!user) {
+    throw new UnauthorizedError('Invalid email or password.');
+  }
+
+  const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+  if (!isPasswordValid) {
+    throw new UnauthorizedError('Invalid email or password.');
+  }
+
+  const token = signAccessToken({
+    sub: user._id.toString(),
+    role: user.role,
+  });
+
+  return {
+    user: toPublicUserDto(user),
+    token,
+  };
 }
