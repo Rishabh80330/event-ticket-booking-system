@@ -1,6 +1,9 @@
-import mongoose from 'mongoose';
 import { BadRequestError } from '../errors/AppError';
-import { assertJsonObject } from './validationUtils';
+import {
+  assertJsonObject,
+  parsePositiveInteger,
+  validateObjectId,
+} from './validationUtils';
 
 export interface CreateEventInput {
   eventCode: string;
@@ -71,10 +74,7 @@ function parseSeatsAvailable(value: unknown): number {
 }
 
 export function validateEventId(id: string): string {
-  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-    throw new BadRequestError('Invalid event ID format.');
-  }
-  return id;
+  return validateObjectId(id, 'event');
 }
 
 export function validateCreateEventInput(payload: unknown): CreateEventInput {
@@ -197,11 +197,7 @@ export function validateEventSearchQuery(query: Record<string, unknown>): EventS
 export function validateAddSeatsInput(payload: unknown): AddSeatsInput {
   const record = assertJsonObject(payload);
 
-  if (typeof record.seats !== 'number' || !Number.isInteger(record.seats) || record.seats < 1) {
-    throw new BadRequestError('seats must be a positive whole integer.');
-  }
-
   return {
-    seats: record.seats,
+    seats: parsePositiveInteger(record.seats, 'seats'),
   };
 }
