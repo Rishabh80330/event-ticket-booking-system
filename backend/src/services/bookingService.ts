@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import { BOOKING_STATUS, BookingStatus } from '../constants/bookingStatus';
-import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../errors/AppError';
 import Booking, { IBooking, IEventSnapshot } from '../models/Booking';
 import Event from '../models/Event';
-import { validateBookTicketsInput } from '../validators/bookingValidator';
+import { validateBookingId, validateBookTicketsInput } from '../validators/bookingValidator';
 import { validateEventId } from '../validators/eventValidator';
 
 export interface BookingDto {
@@ -15,12 +15,15 @@ export interface BookingDto {
   totalPrice: number;
   bookedAt: Date;
   status: BookingStatus;
+  cancelledAt: Date | null;
 }
 
 export interface BookTicketsResult {
   booking: BookingDto;
   seatsAvailable: number;
 }
+
+export type CancelBookingResult = BookTicketsResult;
 
 function buildEventSnapshot(source: IEventSnapshot): IEventSnapshot {
   return {
@@ -43,6 +46,7 @@ function toBookingDto(booking: IBooking): BookingDto {
     totalPrice: booking.totalPrice,
     bookedAt: booking.bookedAt,
     status: booking.status,
+    cancelledAt: booking.cancelledAt ?? null,
   };
 }
 
@@ -140,4 +144,92 @@ export async function bookEventTickets(
 export async function getUserBookings(userId: string): Promise<BookingDto[]> {
   const bookings = await Booking.find({ user: userId }).sort({ bookedAt: -1 });
   return bookings.map(toBookingDto);
+}
+
+/**
+ * Cancels a confirmed booking owned by the user before the event starts.
+ * Uses a MongoDB transaction + conditional confirmed->cancelled update so seats
+ * are restored at most once even under concurrent cancellation requests.
+ */
+export async function cancelUserBooking(
+  userId: string,
+  rawBookingId: string
+): Promise<CancelBookingResult> {
+  const bookingId = validateBookingId(rawBookingId);
+
+  const session = await mongoose.startSession();
+  let result: CancelBookingResult | undefined;
+
+  try {
+    await session.withTransaction(async () => {
+      const now = new Date();
+
+      const existingBooking = await Booking.findById(bookingId).session(session);
+      if (!existingBooking) {
+        throw new NotFoundError('Booking not found.');
+      }
+
+      if (existingBooking.user.toString() !== userId) {
+        throw new ForbiddenError('You do not have permission to cancel this booking.');
+      }
+
+      if (existingBooking.status !== BOOKING_STATUS.CONFIRMED) {
+        throw new ConflictError('Booking is already cancelled.');
+      }
+
+      const associatedEvent = await Event.findById(existingBooking.event).session(session);
+      if (!associatedEvent) {
+        throw new NotFoundError('Associated event not found.');
+      }
+
+      if (associatedEvent.dateTime <= now) {
+        throw new BadRequestError('Cannot cancel a booking after the event has started.');
+      }
+
+      const cancelledBooking = await Booking.findOneAndUpdate(
+        {
+          _id: bookingId,
+          user: userId,
+          status: BOOKING_STATUS.CONFIRMED,
+        },
+        {
+          $set: {
+            status: BOOKING_STATUS.CANCELLED,
+            cancelledAt: now,
+          },
+        },
+        {
+          returnDocument: 'after',
+          session,
+        }
+      );
+
+      if (!cancelledBooking) {
+        throw new ConflictError('Booking is already cancelled.');
+      }
+
+      const updatedEvent = await Event.findByIdAndUpdate(
+        cancelledBooking.event,
+        { $inc: { seatsAvailable: cancelledBooking.tickets } },
+        { returnDocument: 'after', session }
+      );
+
+      if (!updatedEvent) {
+        throw new NotFoundError('Associated event not found.');
+      }
+
+      result = {
+        booking: toBookingDto(cancelledBooking),
+        seatsAvailable: updatedEvent.seatsAvailable,
+      };
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  if (!result) {
+    throw new Error('Cancellation transaction completed without a result.');
+  }
+
+  return result;
 }

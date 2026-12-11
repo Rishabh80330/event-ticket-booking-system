@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getMyBookings } from '../controllers/bookingController';
+import { cancelBooking, getMyBookings } from '../controllers/bookingController';
 import { authenticate } from '../middlewares/authMiddleware';
 
 const bookingRouter = Router();
@@ -7,5 +7,6 @@ const bookingRouter = Router();
 bookingRouter.use(authenticate);
 
 bookingRouter.get('/me', getMyBookings);
+bookingRouter.post('/:id/cancel', cancelBooking);
 
 export default bookingRouter;

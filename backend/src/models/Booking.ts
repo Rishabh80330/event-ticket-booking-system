@@ -18,6 +18,7 @@ export interface IBooking extends Document {
   totalPrice: number;
   bookedAt: Date;
   status: BookingStatus;
+  cancelledAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -79,6 +80,10 @@ const bookingSchema = new Schema<IBooking>(
       enum: Object.values(BOOKING_STATUS),
       default: BOOKING_STATUS.CONFIRMED,
       required: true,
+    },
+    cancelledAt: {
+      type: Date,
+      default: null,
     },
   },
   {

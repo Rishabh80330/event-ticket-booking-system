@@ -1,8 +1,16 @@
+import mongoose from 'mongoose';
 import { BadRequestError } from '../errors/AppError';
 import { assertJsonObject } from './validationUtils';
 
 export interface BookTicketsInput {
   tickets: number;
+}
+
+export function validateBookingId(id: string): string {
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    throw new BadRequestError('Invalid booking ID format.');
+  }
+  return id;
 }
 
 export function validateBookTicketsInput(payload: unknown): BookTicketsInput {

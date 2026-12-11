@@ -6,6 +6,7 @@ import Event, { IEvent } from '../models/Event';
 import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
 import {
   EventSearchFilters,
+  validateAddSeatsInput,
   validateCreateEventInput,
   validateEventId,
   validateEventSearchQuery,
@@ -183,4 +184,21 @@ export async function deleteEvent(id: string): Promise<void> {
   if (!deleted) {
     throw new NotFoundError('Event not found.');
   }
+}
+
+export async function addSeatsToEvent(rawEventId: string, payload: unknown): Promise<EventDto> {
+  const eventId = validateEventId(rawEventId);
+  const { seats } = validateAddSeatsInput(payload);
+
+  const updated = await Event.findByIdAndUpdate(
+    eventId,
+    { $inc: { seatsAvailable: seats } },
+    { returnDocument: 'after', runValidators: true }
+  );
+
+  if (!updated) {
+    throw new NotFoundError('Event not found.');
+  }
+
+  return toEventDto(updated);
 }

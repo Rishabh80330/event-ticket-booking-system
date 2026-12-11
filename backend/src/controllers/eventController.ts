@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import {
+  addSeatsToEvent,
   createEvent as createEventService,
   deleteEvent as deleteEventService,
   listUpcomingEvents,
@@ -31,4 +32,9 @@ export const updateEvent = asyncHandler(async (req: Request, res: Response): Pro
 export const deleteEvent = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   await deleteEventService(req.params.id);
   res.status(200).json({ message: 'Event deleted successfully.' });
+});
+
+export const addSeats = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const event = await addSeatsToEvent(req.params.id, req.body);
+  res.status(200).json({ event });
 });

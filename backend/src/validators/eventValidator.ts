@@ -24,6 +24,10 @@ export interface EventSearchFilters {
   maxPrice?: number;
 }
 
+export interface AddSeatsInput {
+  seats: number;
+}
+
 function parseRequiredString(value: unknown, fieldName: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
     throw new BadRequestError(`${fieldName} is required and cannot be empty.`);
@@ -188,4 +192,16 @@ export function validateEventSearchQuery(query: Record<string, unknown>): EventS
   }
 
   return filters;
+}
+
+export function validateAddSeatsInput(payload: unknown): AddSeatsInput {
+  const record = assertJsonObject(payload);
+
+  if (typeof record.seats !== 'number' || !Number.isInteger(record.seats) || record.seats < 1) {
+    throw new BadRequestError('seats must be a positive whole integer.');
+  }
+
+  return {
+    seats: record.seats,
+  };
 }
