@@ -1,4 +1,13 @@
-import type { EventDto, EventSearchParams, EventsResponse } from '../types/api';
+import type {
+  AddSeatsRequest,
+  DeleteEventResponse,
+  EventDto,
+  EventMutationPayload,
+  EventMutationResponse,
+  EventSearchParams,
+  EventsResponse,
+  UpdateEventPayload,
+} from '../types/api';
 import { apiClient } from './httpClient';
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,4 +85,44 @@ export async function searchEvents(params: EventSearchParams): Promise<EventDto[
     method: 'GET',
   });
   return response.events;
+}
+
+export async function createEvent(payload: EventMutationPayload): Promise<EventDto> {
+  const response = await apiClient.request<EventMutationResponse>('/events', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return response.event;
+}
+
+export async function updateEvent(
+  eventId: string,
+  payload: UpdateEventPayload
+): Promise<EventDto> {
+  const response = await apiClient.request<EventMutationResponse>(
+    `/events/${encodeURIComponent(eventId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }
+  );
+  return response.event;
+}
+
+export async function deleteEvent(eventId: string): Promise<DeleteEventResponse> {
+  return apiClient.request<DeleteEventResponse>(`/events/${encodeURIComponent(eventId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function addEventSeats(eventId: string, seats: number): Promise<EventDto> {
+  const payload: AddSeatsRequest = { seats };
+  const response = await apiClient.request<EventMutationResponse>(
+    `/events/${encodeURIComponent(eventId)}/add-seats`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  return response.event;
 }

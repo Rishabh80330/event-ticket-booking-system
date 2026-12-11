@@ -100,3 +100,27 @@ export interface MyBookingsResponse {
 }
 
 export type CancelBookingResponse = BookTicketsResponse;
+
+export interface EventMutationPayload {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: string;
+  dateTime: string;
+  ticketPrice: number;
+  seatsAvailable: number;
+}
+
+export type UpdateEventPayload = Partial<EventMutationPayload>;
+
+export interface EventMutationResponse {
+  event: EventDto;
+}
+
+export interface DeleteEventResponse {
+  message: string;
+}
+
+export interface AddSeatsRequest {
+  seats: number;
+}
