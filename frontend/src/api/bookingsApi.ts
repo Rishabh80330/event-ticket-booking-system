@@ -1,4 +1,10 @@
-import type { BookTicketsRequest, BookTicketsResponse } from '../types/api';
+import type {
+  BookingDto,
+  BookTicketsRequest,
+  BookTicketsResponse,
+  CancelBookingResponse,
+  MyBookingsResponse,
+} from '../types/api';
 import { apiClient } from './httpClient';
 
 export async function bookEventTickets(
@@ -11,4 +17,20 @@ export async function bookEventTickets(
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export async function getMyBookings(): Promise<BookingDto[]> {
+  const response = await apiClient.request<MyBookingsResponse>('/bookings/me', {
+    method: 'GET',
+  });
+  return response.bookings;
+}
+
+export async function cancelBooking(bookingId: string): Promise<CancelBookingResponse> {
+  return apiClient.request<CancelBookingResponse>(
+    `/bookings/${encodeURIComponent(bookingId)}/cancel`,
+    {
+      method: 'POST',
+    }
+  );
 }

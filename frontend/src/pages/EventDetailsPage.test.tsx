@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -333,7 +333,11 @@ describe('EventDetailsPage', () => {
     expect(bookingInit.method).toBe('POST');
     expect(JSON.parse(String(bookingInit.body))).toEqual({ tickets: 2 });
 
-    expect(screen.getByRole('link', { name: /my bookings/i })).toHaveAttribute('href', '/bookings');
+    const confirmationPanel = screen.getByRole('region', { name: /booking confirmation/i });
+    expect(within(confirmationPanel).getByRole('link', { name: /my bookings/i })).toHaveAttribute(
+      'href',
+      '/bookings'
+    );
     expect(screen.getByRole('link', { name: /browse events|back to events/i })).toHaveAttribute(
       'href',
       '/events'

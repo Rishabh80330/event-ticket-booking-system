@@ -32,6 +32,9 @@ export function AppShell({ children }: AppShellProps) {
               <NavLink to="/events" className={navLinkClass}>
                 Events
               </NavLink>
+              <NavLink to="/bookings" className={navLinkClass}>
+                My Bookings
+              </NavLink>
               {isAdmin && (
                 <NavLink to="/admin" className={navLinkClass}>
                   Admin

@@ -4,6 +4,7 @@ import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from './auth/RouteGuards'
 import EventDetailsPage from './pages/EventDetailsPage';
 import EventsPage from './pages/EventsPage';
 import LoginPage from './pages/LoginPage';
+import MyBookingsPage from './pages/MyBookingsPage';
 import RegisterPage from './pages/RegisterPage';
 
 function AdminPlaceholder() {
@@ -29,6 +30,7 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/events" element={<EventsPage />} />
             <Route path="/events/:id" element={<EventDetailsPage />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           <Route element={<AdminRoute />}>

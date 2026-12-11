@@ -94,3 +94,9 @@ export interface BookTicketsResponse {
   booking: BookingDto;
   seatsAvailable: number;
 }
+
+export interface MyBookingsResponse {
+  bookings: BookingDto[];
+}
+
+export type CancelBookingResponse = BookTicketsResponse;

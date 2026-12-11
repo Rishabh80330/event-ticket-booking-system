@@ -76,4 +76,9 @@ describe('AppShell', () => {
     expect(screen.getByText('Login Screen')).toBeInTheDocument();
     expect(loadAuthSession()).toBeNull();
   });
+
+  it('displays My Bookings navigation link for authenticated users', () => {
+    renderShellWithUser('user');
+    expect(screen.getByRole('link', { name: /my bookings/i })).toHaveAttribute('href', '/bookings');
+  });
 });
