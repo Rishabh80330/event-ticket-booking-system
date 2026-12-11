@@ -3,11 +3,14 @@ import { ConflictError, NotFoundError } from '../errors/AppError';
 import Event, { IEvent } from '../models/Event';
 import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
 import {
+  EventSearchFilters,
   validateCreateEventInput,
   validateEventId,
   validateEventSearchQuery,
   validateUpdateEventInput,
 } from '../validators/eventValidator';
+
+const DUPLICATE_EVENT_CODE_MESSAGE = 'An event with this event code already exists.';
 
 export interface EventDto {
   id: string;
@@ -41,34 +44,22 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export async function createEvent(payload: unknown): Promise<EventDto> {
-  const input = validateCreateEventInput(payload);
+async function ensureUniqueEventCode(
+  eventCode: string,
+  excludeEventId?: mongoose.Types.ObjectId
+): Promise<void> {
+  const query = excludeEventId
+    ? { eventCode, _id: { $ne: excludeEventId } }
+    : { eventCode };
 
-  const duplicateExists = await Event.exists({ eventCode: input.eventCode });
+  const duplicateExists = await Event.exists(query);
   if (duplicateExists) {
-    throw new ConflictError('An event with this event code already exists.');
-  }
-
-  try {
-    const created = await Event.create(input);
-    return toEventDto(created);
-  } catch (error) {
-    if (isMongoDuplicateKeyError(error)) {
-      throw new ConflictError('An event with this event code already exists.');
-    }
-    throw error;
+    throw new ConflictError(DUPLICATE_EVENT_CODE_MESSAGE);
   }
 }
 
-export async function listUpcomingEvents(): Promise<EventDto[]> {
-  const events = await Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
-  return events.map(toEventDto);
-}
-
-export async function searchUpcomingEvents(query: Record<string, unknown>): Promise<EventDto[]> {
-  const filters = validateEventSearchQuery(query);
-  const now = new Date();
-
+function buildSearchQuery(filters: EventSearchFilters, now: Date): Record<string, unknown> {
+  // Always keep upcoming-only boundary (dateTime > now) even if startDate is in the past.
   const dateFilter: Record<string, Date> = { $gt: now };
   if (filters.startDate && filters.startDate > now) {
     delete dateFilter.$gt;
@@ -102,6 +93,33 @@ export async function searchUpcomingEvents(query: Record<string, unknown>): Prom
     mongoQuery.ticketPrice = priceFilter;
   }
 
+  return mongoQuery;
+}
+
+export async function createEvent(payload: unknown): Promise<EventDto> {
+  const input = validateCreateEventInput(payload);
+  await ensureUniqueEventCode(input.eventCode);
+
+  try {
+    const created = await Event.create(input);
+    return toEventDto(created);
+  } catch (error) {
+    if (isMongoDuplicateKeyError(error)) {
+      throw new ConflictError(DUPLICATE_EVENT_CODE_MESSAGE);
+    }
+    throw error;
+  }
+}
+
+export async function listUpcomingEvents(): Promise<EventDto[]> {
+  const events = await Event.find({ dateTime: { $gt: new Date() } }).sort({ dateTime: 1 });
+  return events.map(toEventDto);
+}
+
+export async function searchUpcomingEvents(query: Record<string, unknown>): Promise<EventDto[]> {
+  const filters = validateEventSearchQuery(query);
+  const mongoQuery = buildSearchQuery(filters, new Date());
+
   const events = await Event.find(mongoQuery).sort({ dateTime: 1 });
   return events.map(toEventDto);
 }
@@ -116,20 +134,14 @@ export async function updateEvent(id: string, payload: unknown): Promise<EventDt
   }
 
   if (updates.eventCode) {
-    const duplicateExists = await Event.exists({
-      eventCode: updates.eventCode,
-      _id: { $ne: existing._id },
-    });
-    if (duplicateExists) {
-      throw new ConflictError('An event with this event code already exists.');
-    }
+    await ensureUniqueEventCode(updates.eventCode, existing._id);
   }
 
   try {
     const updated = await Event.findByIdAndUpdate(
       eventId,
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     if (!updated) {
@@ -139,7 +151,7 @@ export async function updateEvent(id: string, payload: unknown): Promise<EventDt
     return toEventDto(updated);
   } catch (error) {
     if (isMongoDuplicateKeyError(error)) {
-      throw new ConflictError('An event with this event code already exists.');
+      throw new ConflictError(DUPLICATE_EVENT_CODE_MESSAGE);
     }
     throw error;
   }
@@ -164,5 +176,8 @@ export async function deleteEvent(id: string): Promise<void> {
     }
   }
 
-  await Event.findByIdAndDelete(eventId);
+  const deleted = await Event.findByIdAndDelete(eventId);
+  if (!deleted) {
+    throw new NotFoundError('Event not found.');
+  }
 }

@@ -1,4 +1,5 @@
 import { BadRequestError } from '../errors/AppError';
+import { assertJsonObject } from './validationUtils';
 
 export interface RegisterInput {
   name: string;
@@ -16,13 +17,6 @@ const MAX_NAME_LENGTH = 120;
 const MAX_EMAIL_LENGTH = 254;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
-
-function assertJsonObject(payload: unknown): Record<string, unknown> {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new BadRequestError('Request body must be a valid JSON object.');
-  }
-  return payload as Record<string, unknown>;
-}
 
 function isValidEmail(email: string): boolean {
   if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || email.includes('..')) {

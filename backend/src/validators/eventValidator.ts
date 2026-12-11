@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { BadRequestError } from '../errors/AppError';
+import { assertJsonObject } from './validationUtils';
 
 export interface CreateEventInput {
   eventCode: string;
@@ -21,13 +22,6 @@ export interface EventSearchFilters {
   endDate?: Date;
   minPrice?: number;
   maxPrice?: number;
-}
-
-function assertJsonObject(payload: unknown): Record<string, unknown> {
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    throw new BadRequestError('Request body must be a valid JSON object.');
-  }
-  return payload as Record<string, unknown>;
 }
 
 function parseRequiredString(value: unknown, fieldName: string): string {
@@ -154,17 +148,25 @@ function parseOptionalQueryPrice(rawValue: unknown, fieldName: string): number |
   return parsed;
 }
 
+function parseOptionalQueryText(rawValue: unknown, fieldName: string): string | undefined {
+  if (rawValue === undefined) {
+    return undefined;
+  }
+  if (typeof rawValue !== 'string') {
+    throw new BadRequestError(`${fieldName} must be a valid string.`);
+  }
+  const trimmed = rawValue.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
 export function validateEventSearchQuery(query: Record<string, unknown>): EventSearchFilters {
   const filters: EventSearchFilters = {};
 
-  if (typeof query.name === 'string' && query.name.trim().length > 0) {
-    filters.name = query.name.trim();
-  }
-  if (typeof query.venue === 'string' && query.venue.trim().length > 0) {
-    filters.venue = query.venue.trim();
-  }
-  if (typeof query.category === 'string' && query.category.trim().length > 0) {
-    filters.category = query.category.trim().toLowerCase();
+  filters.name = parseOptionalQueryText(query.name, 'name');
+  filters.venue = parseOptionalQueryText(query.venue, 'venue');
+  const category = parseOptionalQueryText(query.category, 'category');
+  if (category) {
+    filters.category = category.toLowerCase();
   }
 
   filters.startDate = parseOptionalQueryDate(query.startDate, 'startDate');
