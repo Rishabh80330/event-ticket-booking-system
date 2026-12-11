@@ -22,19 +22,23 @@ export interface BookTicketsResult {
   seatsAvailable: number;
 }
 
+function buildEventSnapshot(source: IEventSnapshot): IEventSnapshot {
+  return {
+    eventCode: source.eventCode,
+    name: source.name,
+    venue: source.venue,
+    category: source.category,
+    dateTime: source.dateTime,
+    ticketPrice: source.ticketPrice,
+  };
+}
+
 function toBookingDto(booking: IBooking): BookingDto {
   return {
     id: booking._id.toString(),
     user: booking.user.toString(),
     event: booking.event.toString(),
-    eventSnapshot: {
-      eventCode: booking.eventSnapshot.eventCode,
-      name: booking.eventSnapshot.name,
-      venue: booking.eventSnapshot.venue,
-      category: booking.eventSnapshot.category,
-      dateTime: booking.eventSnapshot.dateTime,
-      ticketPrice: booking.eventSnapshot.ticketPrice,
-    },
+    eventSnapshot: buildEventSnapshot(booking.eventSnapshot),
     tickets: booking.tickets,
     totalPrice: booking.totalPrice,
     bookedAt: booking.bookedAt,
@@ -42,6 +46,29 @@ function toBookingDto(booking: IBooking): BookingDto {
   };
 }
 
+function calculateTotalPrice(ticketPrice: number, tickets: number): number {
+  return Math.round(ticketPrice * tickets * 100) / 100;
+}
+
+async function resolveBookingFailureError(
+  eventId: string,
+  now: Date,
+  session: mongoose.ClientSession
+): Promise<Error> {
+  const existingEvent = await Event.findById(eventId).session(session);
+  if (!existingEvent) {
+    return new NotFoundError('Event not found.');
+  }
+  if (existingEvent.dateTime <= now) {
+    return new BadRequestError('Cannot book tickets for a past or started event.');
+  }
+  return new ConflictError('Not enough seats available.');
+}
+
+/**
+ * Atomically reserves seats and creates a confirmed booking inside a MongoDB transaction.
+ * MongoDB's withTransaction() retries transient WiredTiger write conflicts safely.
+ */
 export async function bookEventTickets(
   userId: string,
   rawEventId: string,
@@ -50,6 +77,7 @@ export async function bookEventTickets(
   const eventId = validateEventId(rawEventId);
   const { tickets } = validateBookTicketsInput(payload);
 
+  // Ensure the bookings collection and indexes exist before concurrent transactions begin.
   await Booking.init();
 
   const session = await mongoose.startSession();
@@ -75,33 +103,17 @@ export async function bookEventTickets(
       );
 
       if (!updatedEvent) {
-        const existingEvent = await Event.findById(eventId).session(session);
-        if (!existingEvent) {
-          throw new NotFoundError('Event not found.');
-        }
-        if (existingEvent.dateTime <= now) {
-          throw new BadRequestError('Cannot book tickets for a past or started event.');
-        }
-        throw new ConflictError('Not enough seats available.');
+        throw await resolveBookingFailureError(eventId, now, session);
       }
-
-      const totalPrice = Math.round(updatedEvent.ticketPrice * tickets * 100) / 100;
 
       const [createdBooking] = await Booking.create(
         [
           {
             user: userId,
             event: updatedEvent._id,
-            eventSnapshot: {
-              eventCode: updatedEvent.eventCode,
-              name: updatedEvent.name,
-              venue: updatedEvent.venue,
-              category: updatedEvent.category,
-              dateTime: updatedEvent.dateTime,
-              ticketPrice: updatedEvent.ticketPrice,
-            },
+            eventSnapshot: buildEventSnapshot(updatedEvent),
             tickets,
-            totalPrice,
+            totalPrice: calculateTotalPrice(updatedEvent.ticketPrice, tickets),
             bookedAt: now,
             status: BOOKING_STATUS.CONFIRMED,
           },

@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
+import { BOOKING_STATUS } from '../constants/bookingStatus';
 import { ConflictError, NotFoundError } from '../errors/AppError';
+import Booking from '../models/Booking';
 import Event, { IEvent } from '../models/Event';
 import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
 import {
@@ -166,10 +168,11 @@ export async function deleteEvent(id: string): Promise<void> {
   }
 
   // Enforce Decision A: block deletion if confirmed upcoming bookings exist.
-  if (existing.dateTime > new Date() && mongoose.connection.db) {
-    const confirmedUpcomingBookings = await mongoose.connection.db
-      .collection('bookings')
-      .countDocuments({ event: existing._id, status: 'confirmed' });
+  if (existing.dateTime > new Date()) {
+    const confirmedUpcomingBookings = await Booking.countDocuments({
+      event: existing._id,
+      status: BOOKING_STATUS.CONFIRMED,
+    });
 
     if (confirmedUpcomingBookings > 0) {
       throw new ConflictError('Cannot delete an event with confirmed upcoming bookings.');
