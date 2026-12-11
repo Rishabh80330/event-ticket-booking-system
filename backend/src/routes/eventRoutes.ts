@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { USER_ROLES } from '../constants/roles';
+import { bookEvent } from '../controllers/bookingController';
 import {
   createEvent,
   deleteEvent,
@@ -19,5 +20,6 @@ eventRouter.get('/', listEvents);
 eventRouter.post('/', authorize(USER_ROLES.ADMIN), createEvent);
 eventRouter.put('/:id', authorize(USER_ROLES.ADMIN), updateEvent);
 eventRouter.delete('/:id', authorize(USER_ROLES.ADMIN), deleteEvent);
+eventRouter.post('/:id/book', bookEvent);
 
 export default eventRouter;
