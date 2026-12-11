@@ -7,6 +7,7 @@ import { formatCurrency, formatEventDateTime, getEventAvailability } from '../..
 
 interface EventCardProps {
   event: EventDto;
+  headingLevel?: 'h2' | 'h3';
 }
 
 const BOOK_BUTTON_CLASS =
@@ -36,8 +37,9 @@ function RouterBookActionButton({ event, disabled }: { event: EventDto; disabled
   );
 }
 
-export function EventCard({ event }: EventCardProps) {
+export function EventCard({ event, headingLevel = 'h2' }: EventCardProps) {
   const inRouter = useInRouterContext();
+  const HeadingTag = headingLevel;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const eventImage = getEventImage(event);
   const hasImageError = failedSrc === eventImage.src;
@@ -80,7 +82,9 @@ export function EventCard({ event }: EventCardProps) {
             <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
           </div>
 
-          <h2 className="mt-3 text-base font-semibold leading-snug text-slate-900">{event.name}</h2>
+          <HeadingTag className="mt-3 text-base font-semibold leading-snug text-slate-900">
+            {event.name}
+          </HeadingTag>
 
           <dl className="mt-3 space-y-1.5 text-sm text-slate-600">
             <div className="flex items-center gap-2">

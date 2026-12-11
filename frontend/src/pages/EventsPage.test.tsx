@@ -456,4 +456,75 @@ describe('EventsPage', () => {
     expect(await screen.findByText('Intimate Chamber Recital')).toBeInTheDocument();
     expect(screen.getByText('1 seat left')).toBeInTheDocument();
   });
+
+  it('initializes filters and executes GET /api/events/search from URL query parameters', async () => {
+    signInTestUser();
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ events: [sampleEvents[0]] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderEventsRoute('/events?category=concert&venue=Grand');
+
+    expect(await screen.findByText('Autumn Symphony Night')).toBeInTheDocument();
+    expect((screen.getByLabelText(/category/i) as HTMLSelectElement).value).toBe('concert');
+    expect((screen.getByLabelText(/venue/i) as HTMLInputElement).value).toBe('Grand');
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const parsedUrl = new URL(url);
+    expect(parsedUrl.pathname).toBe('/api/events/search');
+    expect(parsedUrl.searchParams.get('category')).toBe('concert');
+    expect(parsedUrl.searchParams.get('venue')).toBe('Grand');
+  });
+
+  it('updates URL query string on search and clears URL query when clearing filters without duplicate calls', async () => {
+    signInTestUser();
+    const user = userEvent.setup();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: [sampleEvents[0]] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: [sampleEvents[1]] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: [sampleEvents[0], sampleEvents[1]] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderEventsRoute('/events?category=concert');
+    expect(await screen.findByText('Autumn Symphony Night')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await user.selectOptions(screen.getByLabelText(/category/i), 'conference');
+    await user.click(screen.getByRole('button', { name: /search/i }));
+
+    expect(await screen.findByText('Cloud Architecture Summit')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const [secondUrl] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(new URL(secondUrl).searchParams.get('category')).toBe('conference');
+
+    await user.click(screen.getByRole('button', { name: /clear filters/i }));
+
+    expect(await screen.findByText('Autumn Symphony Night')).toBeInTheDocument();
+    expect((screen.getByLabelText(/category/i) as HTMLSelectElement).value).toBe('');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const [thirdUrl] = fetchMock.mock.calls[2] as [string, RequestInit];
+    expect(thirdUrl).toMatch(/\/api\/events$/);
+  });
 });

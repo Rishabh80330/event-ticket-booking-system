@@ -1,5 +1,6 @@
 import { CalendarX2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { listUpcomingEvents, searchEvents } from '../api/eventsApi';
 import { getApiErrorMessage } from '../api/httpClient';
 import { EventCard } from '../components/events/EventCard';
@@ -14,10 +15,51 @@ import {
   validateEventFilters,
 } from '../utils/eventFilterValidation';
 
+function buildFiltersFromSearchParams(searchParams: URLSearchParams): EventFilterValues {
+  return {
+    name: searchParams.get('name') ?? '',
+    venue: searchParams.get('venue') ?? '',
+    category: (searchParams.get('category') ?? '').trim().toLowerCase(),
+    startDate: searchParams.get('startDate') ?? '',
+    endDate: searchParams.get('endDate') ?? '',
+    minPrice: searchParams.get('minPrice') ?? '',
+    maxPrice: searchParams.get('maxPrice') ?? '',
+  };
+}
+
+function buildSearchParamsFromFilters(filters: EventFilterValues): URLSearchParams {
+  const next = new URLSearchParams();
+  const entries: Array<[keyof EventFilterValues, string]> = [
+    ['name', filters.name.trim()],
+    ['venue', filters.venue.trim()],
+    ['category', filters.category.trim().toLowerCase()],
+    ['startDate', filters.startDate.trim()],
+    ['endDate', filters.endDate.trim()],
+    ['minPrice', filters.minPrice.trim()],
+    ['maxPrice', filters.maxPrice.trim()],
+  ];
+
+  for (const [key, value] of entries) {
+    if (value.length > 0) {
+      next.set(key, value);
+    }
+  }
+
+  return next;
+}
+
 export default function EventsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchKey = searchParams.toString();
+
   const [events, setEvents] = useState<EventDto[]>([]);
-  const [filters, setFilters] = useState<EventFilterValues>(EMPTY_EVENT_FILTERS);
-  const [activeFilters, setActiveFilters] = useState<EventFilterValues | null>(null);
+  const [filters, setFilters] = useState<EventFilterValues>(() =>
+    buildFiltersFromSearchParams(new URLSearchParams(searchKey))
+  );
+  const [activeFilters, setActiveFilters] = useState<EventFilterValues | null>(() => {
+    const initial = buildFiltersFromSearchParams(new URLSearchParams(searchKey));
+    return hasAnyEventFilterValue(initial) ? initial : null;
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -54,12 +96,28 @@ export default function EventsPage() {
 
   useEffect(() => {
     isMountedRef.current = true;
-    void loadEvents(null);
+    const urlFilters = buildFiltersFromSearchParams(new URLSearchParams(searchKey));
+    setFilters(urlFilters);
+
+    if (hasAnyEventFilterValue(urlFilters)) {
+      const issue = validateEventFilters(urlFilters);
+      if (issue) {
+        setActiveFilters(null);
+        setValidationError(issue);
+        setIsLoading(false);
+      } else {
+        setActiveFilters(urlFilters);
+        void loadEvents(urlFilters);
+      }
+    } else {
+      setActiveFilters(null);
+      void loadEvents(null);
+    }
 
     return () => {
       isMountedRef.current = false;
     };
-  }, [loadEvents]);
+  }, [searchKey, loadEvents]);
 
   function handleFiltersChange(next: EventFilterValues) {
     setFilters(next);
@@ -78,10 +136,22 @@ export default function EventsPage() {
     setValidationError(null);
 
     if (!hasAnyEventFilterValue(filters)) {
+      if (searchKey.length > 0) {
+        setSearchParams({}, { replace: true });
+        return;
+      }
       if (activeFilters !== null || error !== null) {
         setActiveFilters(null);
         void loadEvents(null);
       }
+      return;
+    }
+
+    const nextParams = buildSearchParamsFromFilters(filters);
+    const nextKey = nextParams.toString();
+
+    if (nextKey !== searchKey) {
+      setSearchParams(nextParams, { replace: true });
       return;
     }
 
@@ -93,10 +163,16 @@ export default function EventsPage() {
   function handleClearFilters() {
     const hasAppliedSearch = activeFilters !== null;
     const hasPendingError = error !== null;
+    const hasUrlQuery = searchKey.length > 0;
 
     setFilters(EMPTY_EVENT_FILTERS);
     setValidationError(null);
     setActiveFilters(null);
+
+    if (hasUrlQuery) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
 
     if (hasAppliedSearch || hasPendingError) {
       void loadEvents(null);
