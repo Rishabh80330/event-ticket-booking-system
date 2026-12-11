@@ -55,9 +55,11 @@ export async function clearTestDatabase(): Promise<void> {
   }
 
   const collections = await mongoose.connection.db.collections();
-  for (const collection of collections) {
-    await collection.deleteMany({});
-  }
+  const userCollections = collections.filter(
+    (collection) => !collection.collectionName.startsWith('system.')
+  );
+
+  await Promise.all(userCollections.map((collection) => collection.deleteMany({})));
 }
 
 export async function disconnectTestDatabase(): Promise<void> {
