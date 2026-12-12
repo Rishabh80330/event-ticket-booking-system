@@ -1,5 +1,6 @@
 import { RotateCcw, Search } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { EVENT_CATEGORIES } from '../../constants/eventCategories';
 import type { EventFilterValues } from '../../utils/eventFilterValidation';
 
 export type { EventFilterValues };
@@ -88,10 +89,11 @@ export function EventFilters({
               className={INPUT_CLASS}
             >
               <option value="">All categories</option>
-              <option value="concert">Concert</option>
-              <option value="conference">Conference</option>
-              <option value="sports">Sports</option>
-              <option value="theatre">Theatre</option>
+              {EVENT_CATEGORIES.map((category) => (
+                <option key={category.slug} value={category.slug}>
+                  {category.label}
+                </option>
+              ))}
             </select>
           </div>
 

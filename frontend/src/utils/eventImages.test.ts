@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import categoryConference from '../assets/events/category-conference.jpg';
+import categorySports from '../assets/events/category-sports.jpg';
+import categoryTheatre from '../assets/events/category-theatre.jpg';
 import defaultEventImage from '../assets/events/default-event.jpg';
 import demoConcert1 from '../assets/events/demo-concert-1.jpg';
 import demoConcert2 from '../assets/events/demo-concert-2.jpg';
@@ -30,7 +33,17 @@ describe('getEventImage', () => {
     expect(ka.alt).toContain('Karan Aujla — Demo Concert');
   });
 
-  it('uses category-based fallbacks for future non-demo events', () => {
+  it('uses dedicated category-based artwork for all six canonical categories', () => {
+    const movies = getEventImage({
+      eventCode: 'EVT-FUTURE-0',
+      name: 'Indie Premiere',
+      category: 'movies',
+    });
+    const comedy = getEventImage({
+      eventCode: 'EVT-FUTURE-C',
+      name: 'Stand-up Special',
+      category: 'comedy',
+    });
     const concert = getEventImage({
       eventCode: 'EVT-FUTURE-1',
       name: 'Future Symphony',
@@ -41,6 +54,11 @@ describe('getEventImage', () => {
       name: 'Winter Play',
       category: 'theatre',
     });
+    const sports = getEventImage({
+      eventCode: 'EVT-FUTURE-S',
+      name: 'Evening Derby',
+      category: 'sports',
+    });
     const conference = getEventImage({
       eventCode: 'EVT-FUTURE-3',
       name: 'Dev Summit',
@@ -48,8 +66,15 @@ describe('getEventImage', () => {
     });
 
     expect(concert.src).toBe(demoConcert2);
-    expect(theatre.src).toBe(demoConcert3);
-    expect(conference.src).toBe(defaultEventImage);
+    expect(theatre.src).toBe(categoryTheatre);
+    expect(sports.src).toBe(categorySports);
+    expect(conference.src).toBe(categoryConference);
+    expect(
+      new Set([movies.src, comedy.src, concert.src, theatre.src, sports.src, conference.src]).size
+    ).toBe(6);
+    expect([movies.src, comedy.src, concert.src, theatre.src, sports.src, conference.src]).not.toContain(
+      defaultEventImage
+    );
   });
 
   it('falls back to the default event image for unknown categories', () => {

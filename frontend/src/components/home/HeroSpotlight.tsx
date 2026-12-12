@@ -25,7 +25,7 @@ export function HeroSpotlight({ event }: HeroSpotlightProps) {
             <span>Curated live experiences</span>
           </span>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-            Discover concerts, theatre, conferences, and sports
+            Discover movies, stand-up comedy, concerts, theatre, and sports
           </h1>
           <p className="text-sm leading-relaxed text-slate-600 sm:text-base">
             Browse upcoming live events across India with transparent INR pricing and instant seat

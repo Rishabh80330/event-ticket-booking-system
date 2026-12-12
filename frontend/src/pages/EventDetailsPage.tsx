@@ -1,4 +1,4 @@
-import { ArrowLeft, Calendar, MapPin, Music, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, RefreshCw, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { bookEventTickets } from '../api/bookingsApi';
@@ -7,6 +7,7 @@ import { ApiError, getApiErrorMessage } from '../api/httpClient';
 import { BookingSummaryPanel } from '../components/bookings/BookingSummaryPanel';
 import { AppShell } from '../components/layout/AppShell';
 import { AlertBanner } from '../components/ui/AlertBanner';
+import { getEventCategoryConfig } from '../constants/eventCategories';
 import type { BookingDto, EventDto } from '../types/api';
 import { getEventImage } from '../utils/eventImages';
 import { formatEventDateTime, getEventAvailability, isEventStarted } from '../utils/formatters';
@@ -157,6 +158,8 @@ export default function EventDetailsPage() {
   };
 
   const eventImage = event ? getEventImage(event) : null;
+  const categoryConfig = event ? getEventCategoryConfig(event.category) : null;
+  const CategoryFallbackIcon = categoryConfig?.icon;
   const hasImageError = Boolean(eventImage && failedImageSrc === eventImage.src);
   const availability = event ? getEventAvailability(event) : null;
 
@@ -237,7 +240,9 @@ export default function EventDetailsPage() {
                     aria-label={eventImage.alt}
                     className="flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-100 px-4 text-center text-slate-500"
                   >
-                    <Music className="h-7 w-7 text-slate-400" strokeWidth={1.5} aria-hidden="true" />
+                    {CategoryFallbackIcon && (
+                      <CategoryFallbackIcon className="h-7 w-7 text-slate-400" strokeWidth={1.5} aria-hidden="true" />
+                    )}
                     <span className="text-xs font-medium capitalize text-slate-500">
                       {eventImage.categoryLabel}
                     </span>
@@ -247,8 +252,10 @@ export default function EventDetailsPage() {
 
               <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium capitalize text-slate-700">
-                    {event.category}
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2.5 py-1 text-xs font-medium ${categoryConfig?.badgeClassName ?? 'border-slate-200 bg-slate-50 text-slate-700'}`}
+                  >
+                    {categoryConfig?.label ?? event.category}
                   </span>
                   <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
                 </div>

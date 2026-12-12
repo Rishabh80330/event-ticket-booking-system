@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { EVENT_CATEGORIES } from '../../constants/eventCategories';
 import type { EventDto, EventMutationPayload } from '../../types/api';
 import { AlertBanner } from '../ui/AlertBanner';
 
@@ -276,10 +277,11 @@ export function AdminEventForm({
               className={INPUT_CLASS}
               {...fieldA11y('category')}
             >
-              <option value="concert">Concert</option>
-              <option value="conference">Conference</option>
-              <option value="sports">Sports</option>
-              <option value="theatre">Theatre</option>
+              {EVENT_CATEGORIES.map((item) => (
+                <option key={item.slug} value={item.slug}>
+                  {item.label}
+                </option>
+              ))}
             </select>
           </div>
 

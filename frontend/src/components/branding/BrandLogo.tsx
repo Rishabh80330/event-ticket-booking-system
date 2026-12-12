@@ -6,11 +6,53 @@ interface BrandLogoProps {
   showWordmark?: boolean;
 }
 
-const SIZE_CLASSES: Record<NonNullable<BrandLogoProps['size']>, { box: string; icon: string; text: string }> = {
-  sm: { box: 'h-7 w-7 rounded-md', icon: 'h-4 w-4', text: 'text-sm font-semibold tracking-tight' },
-  md: { box: 'h-8 w-8 rounded-lg', icon: 'h-4 w-4', text: 'text-base font-semibold tracking-tight' },
-  lg: { box: 'h-11 w-11 rounded-xl', icon: 'h-6 w-6', text: 'text-xl font-semibold tracking-tight' },
+const SIZE_CLASSES: Record<
+  NonNullable<BrandLogoProps['size']>,
+  { emblem: string; text: string; gap: string }
+> = {
+  sm: {
+    emblem: 'h-7 w-7',
+    text: 'text-[15px] font-bold tracking-[-0.025em]',
+    gap: 'gap-2',
+  },
+  md: {
+    emblem: 'h-8 w-8',
+    text: 'text-[17px] font-bold tracking-[-0.025em]',
+    gap: 'gap-2.5',
+  },
+  lg: {
+    emblem: 'h-12 w-12',
+    text: 'text-2xl font-bold tracking-[-0.03em]',
+    gap: 'gap-3',
+  },
 };
+
+function BrandEmblem({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={`shrink-0 drop-shadow-xs ${className}`}>
+      <path
+        d="M4 8.5A3.5 3.5 0 0 1 7.5 5h17A3.5 3.5 0 0 1 28 8.5v4.2a3.3 3.3 0 0 0 0 6.6v4.2A3.5 3.5 0 0 1 24.5 27h-17A3.5 3.5 0 0 1 4 23.5v-4.2a3.3 3.3 0 0 0 0-6.6V8.5Z"
+        fill="#0F172A"
+      />
+      <path
+        d="M21 5h3.5A3.5 3.5 0 0 1 28 8.5v4.2a3.3 3.3 0 0 0 0 6.6v4.2A3.5 3.5 0 0 1 24.5 27H21V5Z"
+        fill="#2563EB"
+      />
+      <line
+        x1="21"
+        y1="8.5"
+        x2="21"
+        y2="23.5"
+        stroke="#BFDBFE"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeDasharray="2 3"
+      />
+      <path d="M9.75 11h8v2.35H12.1v1.6h4.85v2.2H12.1v1.7h5.75V21.2H9.75V11Z" fill="#FFFFFF" />
+      <circle cx="24.5" cy="16" r="1.65" fill="#FBBF24" />
+    </svg>
+  );
+}
 
 function BrandLogoContent({
   size = 'md',
@@ -19,26 +61,16 @@ function BrandLogoContent({
   const tokens = SIZE_CLASSES[size];
 
   return (
-    <span data-brand-logo="true" className="inline-flex items-center gap-2.5 text-slate-900">
-      <span
-        className={`inline-flex items-center justify-center border border-slate-200 bg-white text-blue-600 shadow-xs ${tokens.box}`}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-          className={tokens.icon}
-        >
-          <path
-            d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2.25a2.25 2.25 0 0 0 0 4.5v2.25A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2.25a2.25 2.25 0 0 0 0-4.5V7.5Z"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinejoin="round"
-          />
-          <circle cx="12" cy="12" r="2.25" stroke="currentColor" strokeWidth="1.75" />
-        </svg>
-      </span>
-      {showWordmark && <span className={tokens.text}>EventEase</span>}
+    <span
+      data-brand-logo="true"
+      className={`inline-flex items-center text-slate-900 select-none ${tokens.gap}`}
+    >
+      <BrandEmblem className={tokens.emblem} />
+      {showWordmark && (
+        <span className="inline-flex items-baseline gap-1">
+          <span className={`${tokens.text} text-slate-900`}>EventEase</span>
+        </span>
+      )}
     </span>
   );
 }
@@ -53,7 +85,7 @@ export function BrandLogo({
   }
 
   return (
-    <Link to="/" className="inline-flex items-center focus-visible:rounded-md">
+    <Link to="/" className="group inline-flex items-center focus-visible:rounded-md">
       <BrandLogoContent size={size} showWordmark={showWordmark} />
     </Link>
   );

@@ -1,7 +1,16 @@
+import categoryConference from '../assets/events/category-conference.jpg';
+import categorySports from '../assets/events/category-sports.jpg';
+import categoryTheatre from '../assets/events/category-theatre.jpg';
 import defaultEventImage from '../assets/events/default-event.jpg';
+import demoComedy1 from '../assets/events/demo-comedy-1.jpg';
+import demoComedy2 from '../assets/events/demo-comedy-2.jpg';
+import demoComedy3 from '../assets/events/demo-comedy-3.jpg';
 import demoConcert1 from '../assets/events/demo-concert-1.jpg';
 import demoConcert2 from '../assets/events/demo-concert-2.jpg';
 import demoConcert3 from '../assets/events/demo-concert-3.jpg';
+import demoMovie1 from '../assets/events/demo-movie-1.jpg';
+import demoMovie2 from '../assets/events/demo-movie-2.jpg';
+import demoMovie3 from '../assets/events/demo-movie-3.jpg';
 import type { EventDto } from '../types/api';
 
 export interface EventImageAsset {
@@ -14,19 +23,27 @@ const DEMO_EVENT_IMAGES: Record<string, string> = {
   'DEMO-KA-2026': demoConcert1,
   'DEMO-HS-2026': demoConcert2,
   'DEMO-KG-2026': demoConcert3,
+  'DEMO-MV-2026A': demoMovie1,
+  'DEMO-MV-2026B': demoMovie2,
+  'DEMO-MV-2026C': demoMovie3,
+  'DEMO-CM-2026A': demoComedy1,
+  'DEMO-CM-2026B': demoComedy2,
+  'DEMO-CM-2026C': demoComedy3,
 };
 
 const CATEGORY_EVENT_IMAGES: Record<string, string> = {
+  movies: demoMovie1,
+  comedy: demoComedy1,
   concert: demoConcert2,
-  theatre: demoConcert3,
-  conference: defaultEventImage,
-  sports: defaultEventImage,
+  theatre: categoryTheatre,
+  sports: categorySports,
+  conference: categoryConference,
 };
 
 /**
  * Resolves a locally bundled 16:9 image for an event card.
- * Demo event codes map explicitly to distinct stage photography without affecting future events,
- * which fall back cleanly by category and then to the neutral venue default.
+ * Demo event codes map explicitly to distinct venue photography without affecting future events,
+ * which fall back cleanly to dedicated artwork per category and then to the neutral venue default.
  */
 export function getEventImage(
   event: Pick<EventDto, 'eventCode' | 'name' | 'category'>

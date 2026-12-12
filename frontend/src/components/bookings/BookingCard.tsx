@@ -1,5 +1,6 @@
 import { Calendar, Clock, MapPin } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { getEventCategoryConfig } from '../../constants/eventCategories';
 import type { BookingDto } from '../../types/api';
 import { formatCurrency, formatEventDateTime, isEventStarted } from '../../utils/formatters';
 
@@ -23,6 +24,7 @@ export function BookingCard({
   onCancel,
 }: BookingCardProps) {
   const { eventSnapshot } = booking;
+  const categoryConfig = getEventCategoryConfig(eventSnapshot.category);
   const eventStarted = isEventStarted(eventSnapshot.dateTime);
   const isConfirmed = booking.status === 'confirmed';
   const canCancel = isConfirmed && !eventStarted;
@@ -40,8 +42,10 @@ export function BookingCard({
             >
               {booking.status}
             </span>
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium capitalize text-slate-700">
-              {eventSnapshot.category}
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${categoryConfig.badgeClassName}`}
+            >
+              {categoryConfig.label}
             </span>
             <span className="font-mono text-xs text-slate-500">{eventSnapshot.eventCode}</span>
           </div>

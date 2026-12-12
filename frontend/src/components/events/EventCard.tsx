@@ -1,6 +1,7 @@
-import { Calendar, MapPin, Music } from 'lucide-react';
+import { Calendar, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
+import { getEventCategoryConfig } from '../../constants/eventCategories';
 import type { EventDto } from '../../types/api';
 import { getEventImage } from '../../utils/eventImages';
 import { formatCurrency, formatEventDateTime, getEventAvailability } from '../../utils/formatters';
@@ -42,6 +43,8 @@ export function EventCard({ event, headingLevel = 'h2' }: EventCardProps) {
   const HeadingTag = headingLevel;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const eventImage = getEventImage(event);
+  const categoryConfig = getEventCategoryConfig(event.category);
+  const CategoryFallbackIcon = categoryConfig.icon;
   const hasImageError = failedSrc === eventImage.src;
 
   const availability = getEventAvailability(event);
@@ -66,7 +69,7 @@ export function EventCard({ event, headingLevel = 'h2' }: EventCardProps) {
               aria-label={eventImage.alt}
               className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-slate-100 px-4 text-center text-slate-500"
             >
-              <Music className="h-6 w-6 text-slate-400" strokeWidth={1.5} aria-hidden="true" />
+              <CategoryFallbackIcon className="h-6 w-6 text-slate-400" strokeWidth={1.5} aria-hidden="true" />
               <span className="text-xs font-medium capitalize text-slate-500">
                 {eventImage.categoryLabel}
               </span>
@@ -76,8 +79,10 @@ export function EventCard({ event, headingLevel = 'h2' }: EventCardProps) {
 
         <div className="p-5 pb-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium capitalize text-slate-700">
-              {event.category}
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${categoryConfig.badgeClassName}`}
+            >
+              {categoryConfig.label}
             </span>
             <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
           </div>

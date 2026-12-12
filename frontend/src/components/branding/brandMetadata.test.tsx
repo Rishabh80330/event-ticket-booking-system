@@ -6,6 +6,7 @@ import faviconSvg from '../../../public/favicon.svg?raw';
 import { AuthProvider } from '../../auth/AuthContext';
 import LoginPage from '../../pages/LoginPage';
 import RegisterPage from '../../pages/RegisterPage';
+import { BrandLogo } from './BrandLogo';
 
 describe('EventEase brand metadata and cross-surface consistency', () => {
   it('links favicon.svg and provides complete metadata in index.html', () => {
@@ -15,10 +16,25 @@ describe('EventEase brand metadata and cross-surface consistency', () => {
     expect(indexHtml).toMatch(/<title>.*EventEase.*<\/title>/i);
   });
 
-  it('provides a valid ticket-inspired favicon.svg using the EventEase blue/navy palette', () => {
+  it('provides a valid ticket-inspired favicon.svg matching BrandLogo geometry and EventEase colors', () => {
     expect(faviconSvg).toMatch(/<svg\b/i);
-    expect(faviconSvg).toMatch(/viewBox=/i);
+    expect(faviconSvg).toMatch(/viewBox="0 0 32 32"/i);
+    expect(faviconSvg).toMatch(/#0F172A/i);
     expect(faviconSvg).toMatch(/#2563EB/i);
+    expect(faviconSvg).toMatch(/#FBBF24/i);
+
+    const { container } = render(<BrandLogo interactive={false} size="md" />);
+    const logoSvg = container.querySelector('[data-brand-logo="true"] svg');
+    expect(logoSvg).not.toBeNull();
+
+    const logoPaths = Array.from(logoSvg!.querySelectorAll('path')).map((p) =>
+      p.getAttribute('d')
+    );
+    expect(logoPaths.length).toBeGreaterThanOrEqual(3);
+    for (const pathData of logoPaths) {
+      expect(pathData).toBeTruthy();
+      expect(faviconSvg).toContain(pathData!);
+    }
   });
 
   it('renders the custom BrandLogo emblem consistently on login and registration pages', () => {

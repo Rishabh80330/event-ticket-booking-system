@@ -1,5 +1,6 @@
 import { Calendar, MapPin, Pencil, Trash2, Users } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { getEventCategoryConfig } from '../../constants/eventCategories';
 import type { EventDto } from '../../types/api';
 import { formatCurrency, formatEventDateTime, getEventAvailability } from '../../utils/formatters';
 
@@ -33,14 +34,17 @@ export function AdminEventCard({
   onAddSeatsSubmit,
 }: AdminEventCardProps) {
   const availability = getEventAvailability(event);
+  const categoryConfig = getEventCategoryConfig(event.category);
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium capitalize text-slate-700">
-              {event.category}
+            <span
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${categoryConfig.badgeClassName}`}
+            >
+              {categoryConfig.label}
             </span>
             <span className="font-mono text-xs text-slate-500">{event.eventCode}</span>
             <span className={`text-xs tabular-nums ${availability.className}`}>
