@@ -35,4 +35,17 @@ describe('BrandLogo', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByText('EventEase')).toBeInTheDocument();
   });
+
+  it('renders a distinctive multi-element ticket-inspired SVG emblem inside the brand mark', () => {
+    const { container } = render(<BrandLogo interactive={false} size="md" />);
+    const brandRoot = container.querySelector('[data-brand-logo="true"]');
+    expect(brandRoot).not.toBeNull();
+
+    const svg = brandRoot!.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+
+    const geometryCount = svg!.querySelectorAll('path, circle, rect, line, polygon').length;
+    expect(geometryCount).toBeGreaterThanOrEqual(4);
+  });
 });

@@ -24,8 +24,10 @@ describe('Footer', () => {
       '/bookings'
     );
 
-    expect(
-      within(footer).getByText(/demo concert listings are fictional showcase entries/i)
-    ).toBeInTheDocument();
+    const disclaimer = within(footer).getByText(/fictional showcase entries/i);
+    expect(disclaimer).toBeInTheDocument();
+    expect(disclaimer.textContent).toMatch(/movies/i);
+    expect(disclaimer.textContent).toMatch(/stand-up comedy|comedy/i);
+    expect(disclaimer.textContent).toMatch(/concerts/i);
   });
 });

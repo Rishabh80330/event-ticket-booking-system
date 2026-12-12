@@ -62,4 +62,57 @@ describe('getEventImage', () => {
     expect(custom.src).toBe(defaultEventImage);
     expect(custom.categoryLabel).toBe('workshop');
   });
+
+  it('maps unique local artwork to DEMO-MV-* movie and DEMO-CM-* comedy listings', () => {
+    const mvA = getEventImage({
+      eventCode: 'DEMO-MV-2026A',
+      name: 'Monsoon Meridian (IMAX) — Demo Screening',
+      category: 'movies',
+    });
+    const mvB = getEventImage({
+      eventCode: 'DEMO-MV-2026B',
+      name: 'Midnight Metro Chronicles — Demo Premiere',
+      category: 'movies',
+    });
+    const cmA = getEventImage({
+      eventCode: 'DEMO-CM-2026A',
+      name: 'Late Night Crowdwork Club — Demo Comedy Special',
+      category: 'comedy',
+    });
+    const cmB = getEventImage({
+      eventCode: 'DEMO-CM-2026B',
+      name: 'Traffic & Filter Coffee — Demo Stand-up Tour',
+      category: 'comedy',
+    });
+
+    expect(mvA.src).not.toBe(defaultEventImage);
+    expect(mvB.src).not.toBe(defaultEventImage);
+    expect(cmA.src).not.toBe(defaultEventImage);
+    expect(cmB.src).not.toBe(defaultEventImage);
+
+    expect(mvA.src).not.toBe(mvB.src);
+    expect(cmA.src).not.toBe(cmB.src);
+    expect(new Set([mvA.src, mvB.src, cmA.src, cmB.src, demoConcert1, demoConcert2, demoConcert3]).size).toBeGreaterThanOrEqual(5);
+  });
+
+  it('uses dedicated category fallback images for movies and comedy events', () => {
+    const movie = getEventImage({
+      eventCode: 'EVT-MV-FUTURE',
+      name: 'Independent Cinema Festival',
+      category: 'Movies',
+    });
+    const comedy = getEventImage({
+      eventCode: 'EVT-CM-FUTURE',
+      name: 'Weekend Stand-Up Showcase',
+      category: 'comedy',
+    });
+
+    expect(movie.src).not.toBe(defaultEventImage);
+    expect(comedy.src).not.toBe(defaultEventImage);
+    expect(movie.src).not.toBe(demoConcert2);
+    expect(comedy.src).not.toBe(demoConcert2);
+    expect(movie.src).not.toBe(comedy.src);
+    expect(movie.categoryLabel).toBe('movies');
+    expect(comedy.categoryLabel).toBe('comedy');
+  });
 });
