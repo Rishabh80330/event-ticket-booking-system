@@ -664,4 +664,165 @@ describe('AdminDashboardPage', () => {
 
     expect(await within(kpiRegion).findByText('210')).toBeInTheDocument();
   });
+
+  it('validates poster file type/size, supports drag-and-drop & browse upload with preview, and sends posterUrl on create', async () => {
+    signInAs('admin');
+    const user = userEvent.setup();
+
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-poster-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const createdWithPoster: EventDto = {
+        id: 'evt-poster-1',
+        eventCode: 'EVT-POSTER-2027',
+        name: 'Poster Arena Show',
+        venue: 'Jio World Garden, Mumbai',
+        category: 'concert',
+        dateTime: futureIso(18),
+        ticketPrice: 1999,
+        seatsAvailable: 80,
+        posterUrl: '/uploads/posters/arena-poster.jpg',
+        createdAt: pastIso(1),
+        updatedAt: pastIso(1),
+      };
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ events: existingEvents }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ posterUrl: '/uploads/posters/arena-poster.jpg' }), {
+            status: 201,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ event: createdWithPoster }), {
+            status: 201,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        );
+      vi.stubGlobal('fetch', fetchMock);
+
+      renderAdminRoute();
+      await screen.findByText('Karan Aujla — Demo Concert');
+      await user.click(screen.getByRole('button', { name: /create event/i }));
+
+      const fileInput = screen.getByLabelText(/event poster/i, {
+        selector: 'input[type="file"]',
+      }) as HTMLInputElement;
+      const dropzone = screen.getByTestId('poster-dropzone');
+
+      // Reject unsupported file type client-side without calling upload API
+      const badFile = new File(['not-an-image'], 'document.pdf', { type: 'application/pdf' });
+      fireEvent.drop(dropzone, { dataTransfer: { files: [badFile] } });
+      expect(screen.getByRole('alert')).toHaveTextContent(/jpg|jpeg|png|webp/i);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Reject oversized >5MB file client-side via drag-and-drop without calling upload API
+      const hugeFile = new File([new Uint8Array(5 * 1024 * 1024 + 10)], 'huge.png', {
+        type: 'image/png',
+      });
+      fireEvent.drop(dropzone, { dataTransfer: { files: [hugeFile] } });
+      expect(screen.getByRole('alert')).toHaveTextContent(/5\s*mb/i);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      // Valid JPEG upload displays preview and sends posterUrl in event creation payload
+      const validJpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'stage.jpg', {
+        type: 'image/jpeg',
+      });
+      await user.upload(fileInput, validJpeg);
+
+      const previewImg = await screen.findByRole('img', { name: /poster preview/i });
+      expect(previewImg).toHaveAttribute('src', 'http://localhost:5000/uploads/posters/arena-poster.jpg');
+
+      await user.type(screen.getByLabelText(/event code/i), 'EVT-POSTER-2027');
+      await user.type(screen.getByLabelText(/event name/i), createdWithPoster.name);
+      await user.type(screen.getByLabelText(/venue/i), createdWithPoster.venue);
+      await user.type(screen.getByLabelText(/date & time/i), '2027-07-10T19:00');
+      await user.type(screen.getByLabelText(/ticket price/i), '1999');
+      await user.type(screen.getByLabelText(/seats available/i), '80');
+      await user.click(screen.getByRole('button', { name: /publish event/i }));
+
+      await screen.findByText('Poster Arena Show');
+      const [, createInit] = fetchMock.mock.calls[2] as [string, RequestInit];
+      const submittedBody = JSON.parse(String(createInit.body)) as Record<string, unknown>;
+      expect(submittedBody.posterUrl).toBe('/uploads/posters/arena-poster.jpg');
+
+      const createdCard = screen.getByText('Poster Arena Show').closest('article')!;
+      expect(
+        within(createdCard).getByRole('img', { name: /Poster Arena Show/i })
+      ).toHaveAttribute('src', 'http://localhost:5000/uploads/posters/arena-poster.jpg');
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+  });
+
+  it('displays existing poster in edit mode and supports replacing or removing poster to restore category fallback', async () => {
+    signInAs('admin');
+    const user = userEvent.setup();
+
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      const eventWithPoster: EventDto = {
+        ...existingEvents[1],
+        posterUrl: '/uploads/posters/initial-summit.png',
+      };
+      const eventWithoutPoster: EventDto = {
+        ...existingEvents[1],
+        posterUrl: null,
+      };
+
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ events: [eventWithPoster] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ event: eventWithoutPoster }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          })
+        );
+      vi.stubGlobal('fetch', fetchMock);
+
+      renderAdminRoute();
+      const card = (await screen.findByText('Fullstack Engineering Summit')).closest('article')!;
+      await user.click(within(card).getByRole('button', { name: /edit/i }));
+
+      const existingPreview = screen.getByRole('img', { name: /poster preview/i });
+      expect(existingPreview).toHaveAttribute(
+        'src',
+        'http://localhost:5000/uploads/posters/initial-summit.png'
+      );
+
+      await user.click(screen.getByRole('button', { name: /remove image/i }));
+      expect(screen.queryByRole('img', { name: /poster preview/i })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /update event/i }));
+      expect(await screen.findByRole('status')).toHaveTextContent(/updated/i);
+
+      const [, updateInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+      const submittedBody = JSON.parse(String(updateInit.body)) as Record<string, unknown>;
+      expect(submittedBody.posterUrl).toBeNull();
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+  });
 });

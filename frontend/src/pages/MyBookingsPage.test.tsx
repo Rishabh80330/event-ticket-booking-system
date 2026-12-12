@@ -579,4 +579,30 @@ describe('MyBookingsPage', () => {
     });
     expect(thumb.tagName).toBe('IMG');
   });
+
+  it('displays uploaded eventSnapshot posterUrl on booking cards when present', async () => {
+    signInTestUser();
+
+    const bookingWithPoster: BookingDto = {
+      ...confirmedUpcomingBooking,
+      eventSnapshot: {
+        ...confirmedUpcomingBooking.eventSnapshot,
+        posterUrl: '/uploads/posters/booked-poster.png',
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ bookings: [bookingWithPoster] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderMyBookingsRoute();
+
+    const card = (await screen.findByText('Karan Aujla — Demo Concert')).closest('article')!;
+    const thumb = within(card).getByRole('img', { name: /Karan Aujla — Demo Concert/i });
+    expect(thumb).toHaveAttribute('src', 'http://localhost:5000/uploads/posters/booked-poster.png');
+  });
 });

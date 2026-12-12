@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listUpcomingEvents } from '../api/eventsApi';
 import { getApiErrorMessage } from '../api/httpClient';
+import { CategoryDiscoverySection } from '../components/home/CategoryDiscoverySection';
 import { CategoryShelf } from '../components/home/CategoryShelf';
 import { EventShelf } from '../components/home/EventShelf';
 import { HeroSpotlight } from '../components/home/HeroSpotlight';
@@ -52,31 +53,41 @@ export default function HomePage() {
     void loadUpcoming();
   }, [loadUpcoming]);
 
-  const { heroEvent, fillingFastEvents, featuredEvents, chronologicalUpcoming } =
-    curateHomeEvents(events);
+  const {
+    heroEvent,
+    fillingFastEvents,
+    featuredEvents,
+    chronologicalUpcoming,
+    movieEvents,
+    comedyEvents,
+    concertEvents,
+    theatreEvents,
+    sportsEvents,
+    conferenceEvents,
+  } = curateHomeEvents(events);
 
   return (
     <AppShell>
-      <div className="space-y-10">
+      <div className="w-full min-w-0 space-y-8 sm:space-y-12">
         {isLoading && (
           <div
             role="status"
             aria-live="polite"
-            className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600 shadow-xs"
+            className="rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] px-6 py-12 text-center text-sm text-[#666477] shadow-xs"
           >
             Loading curated events...
           </div>
         )}
 
         {!isLoading && error && (
-          <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="space-y-4 rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] p-6 shadow-xs">
             <AlertBanner variant="error" message={error} />
             <button
               type="button"
               onClick={() => void loadUpcoming()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8]"
             >
-              <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <RefreshCw className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               <span>Try again</span>
             </button>
           </div>
@@ -88,34 +99,104 @@ export default function HomePage() {
 
             <CategoryShelf events={events} />
 
-            {fillingFastEvents.length > 0 && (
-              <EventShelf
-                headingId="filling-fast-heading"
-                title="Filling fast"
-                subtitle="Limited seats remaining across upcoming events."
-                events={fillingFastEvents}
-                viewAllTo="/events"
-              />
-            )}
+            {events.length > 0 && (
+              <>
+                {movieEvents.length > 0 && (
+                  <EventShelf
+                    headingId="now-showing-movies-heading"
+                    title="Now Showing — Movies"
+                    subtitle="Big-screen premieres and curated festival screenings in INR."
+                    events={movieEvents}
+                    viewAllTo="/events?category=movies"
+                    variant="carousel"
+                    cardAspect="portrait"
+                  />
+                )}
 
-            {featuredEvents.length > 0 && (
-              <EventShelf
-                headingId="featured-events-heading"
-                title="Featured events"
-                subtitle="Bookable experiences coming up soon on EventEase."
-                events={featuredEvents}
-                viewAllTo="/events"
-              />
-            )}
+                {comedyEvents.length > 0 && (
+                  <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] p-3.5 sm:rounded-3xl sm:p-7">
+                    <EventShelf
+                      headingId="comedy-shelf-heading"
+                      title="Stand-up Comedy"
+                      subtitle="Crowdwork rooms, theatre tours, and evening comedy specials."
+                      events={comedyEvents}
+                      viewAllTo="/events?category=comedy"
+                      variant="carousel"
+                    />
+                  </div>
+                )}
 
-            {chronologicalUpcoming.length > 0 && (
-              <EventShelf
-                headingId="upcoming-events-heading"
-                title="Upcoming events"
-                subtitle="All scheduled upcoming events ordered chronologically."
-                events={chronologicalUpcoming}
-                viewAllTo="/events"
-              />
+                {concertEvents.length > 0 && (
+                  <EventShelf
+                    headingId="concerts-shelf-heading"
+                    title="Concerts & Live Music"
+                    subtitle="Arena headliners, touring sets, and live stage performances."
+                    events={concertEvents}
+                    viewAllTo="/events?category=concert"
+                    variant="carousel"
+                  />
+                )}
+
+                {fillingFastEvents.length > 0 && (
+                  <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] p-3.5 sm:rounded-3xl sm:p-7">
+                    <EventShelf
+                      headingId="filling-fast-heading"
+                      title="Filling fast"
+                      subtitle="Limited seats remaining across upcoming events."
+                      events={fillingFastEvents}
+                      viewAllTo="/events"
+                      variant="carousel"
+                      badgeText="Limited seats"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-6">
+                  <CategoryDiscoverySection
+                    headingId="theatre-discovery-heading"
+                    categorySlug="theatre"
+                    title="Theatre"
+                    subtitle="Stage plays, dramatic recitals, and auditorium productions."
+                    events={theatreEvents}
+                  />
+                  <CategoryDiscoverySection
+                    headingId="sports-discovery-heading"
+                    categorySlug="sports"
+                    title="Sports"
+                    subtitle="Leagues, tournaments, and stadium fixtures."
+                    events={sportsEvents}
+                  />
+                  <CategoryDiscoverySection
+                    headingId="conferences-discovery-heading"
+                    categorySlug="conference"
+                    title="Conferences"
+                    subtitle="Tech summits, keynotes, talks, and workshops."
+                    events={conferenceEvents}
+                  />
+                </div>
+
+                {featuredEvents.length > 0 && (
+                  <EventShelf
+                    headingId="featured-events-heading"
+                    title="Featured events"
+                    subtitle="Bookable experiences coming up soon on EventEase."
+                    events={featuredEvents}
+                    viewAllTo="/events"
+                  />
+                )}
+
+                {chronologicalUpcoming.length > 0 && (
+                  <div className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] p-3.5 sm:rounded-3xl sm:p-7">
+                    <EventShelf
+                      headingId="upcoming-events-heading"
+                      title="Upcoming events"
+                      subtitle="All scheduled upcoming events ordered chronologically."
+                      events={chronologicalUpcoming}
+                      viewAllTo="/events"
+                    />
+                  </div>
+                )}
+              </>
             )}
           </>
         )}

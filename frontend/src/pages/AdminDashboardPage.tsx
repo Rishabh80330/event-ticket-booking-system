@@ -1,4 +1,4 @@
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   addEventSeats,
@@ -236,44 +236,85 @@ export default function AdminDashboardPage() {
   };
 
   const anyMutationInFlight = isSavingForm || deletingId !== null || addingSeatsId !== null;
+  const totalOpenSeats = events.reduce((sum, item) => sum + item.seatsAvailable, 0);
+  const activeCategoriesCount = new Set(
+    events.map((item) => item.category.trim().toLowerCase()).filter(Boolean)
+  ).size;
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-              Admin Event Management
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Create, update, delete upcoming events, and allocate additional seats.
-            </p>
-          </div>
+      <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+        <header className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] bg-gradient-to-br from-[#F7F6FC] via-[#F1EBFF]/60 to-[#FFFFFF] p-4 text-[#171717] shadow-xs sm:rounded-3xl sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6D35D4]/20 bg-[#F1EBFF] px-3 py-1 text-xs font-semibold text-[#6D35D4]">
+                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                <span>Organizer Operations</span>
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
+                Admin Event Management
+              </h1>
+              <p className="text-sm text-[#666477]">
+                Create, update, delete upcoming events, and allocate additional seats.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => void fetchEvents()}
-              disabled={isLoading || anyMutationInFlight}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-            >
-              <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Refresh events</span>
-            </button>
-
-            {!isLoading && !loadError && events.length > 0 && formState.mode !== 'create' && (
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                disabled={anyMutationInFlight}
-                onClick={openCreateForm}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                onClick={() => void fetchEvents()}
+                disabled={isLoading || anyMutationInFlight}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D5CFE3] bg-white px-4 py-2 text-sm font-medium text-[#171717] transition-colors hover:border-[#6D35D4]/45 hover:bg-[#F7F6FC] disabled:opacity-50"
               >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Create event</span>
+                <RefreshCw className="h-4 w-4 text-[#666477]" strokeWidth={1.85} aria-hidden="true" />
+                <span>Refresh events</span>
               </button>
-            )}
+
+              {!isLoading && !loadError && events.length > 0 && formState.mode !== 'create' && (
+                <button
+                  type="button"
+                  disabled={anyMutationInFlight}
+                  onClick={openCreateForm}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5726B8] disabled:opacity-50"
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  <span>Create event</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </header>
+
+        {!isLoading && !loadError && (
+          <section aria-label="Catalog overview" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-[#EAE7F0] bg-white p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#666477]">
+                Upcoming events
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#171717]">
+                {events.length}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#6D35D4]/20 bg-[#F1EBFF]/65 p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#6D35D4]">
+                Open seats
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#171717]">
+                {totalOpenSeats}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[#EAE7F0] bg-white p-5 shadow-xs">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#666477]">
+                Active categories
+              </p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#171717]">
+                {activeCategoriesCount}
+              </p>
+            </div>
+          </section>
+        )}
 
         {formState.mode !== 'closed' && (
           <AdminEventForm
@@ -295,21 +336,21 @@ export default function AdminDashboardPage() {
           <div
             role="status"
             aria-live="polite"
-            className="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600 shadow-xs"
+            className="rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] px-6 py-12 text-center text-sm text-[#666477] shadow-xs"
           >
             Loading upcoming events...
           </div>
         )}
 
         {!isLoading && loadError && (
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="space-y-4 rounded-3xl border border-[#EAE7F0] bg-white p-6 shadow-xs">
             <AlertBanner variant="error" message={loadError} />
             <button
               type="button"
               onClick={() => void fetchEvents()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8]"
             >
-              <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <RefreshCw className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
               <span>Try again</span>
             </button>
           </div>
@@ -321,11 +362,11 @@ export default function AdminDashboardPage() {
             <AlertBanner variant="error" message={actionError} />
 
             {events.length === 0 ? (
-              <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-xs">
-                <h2 className="text-lg font-semibold text-slate-900">
+              <div className="rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] px-6 py-12 text-center shadow-xs">
+                <h2 className="text-lg font-bold text-[#171717]">
                   No upcoming events scheduled
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-600">
+                <p className="mt-1.5 text-sm text-[#666477]">
                   Create your first upcoming event so attendees can discover and book tickets.
                 </p>
                 {formState.mode !== 'create' && (
@@ -333,9 +374,9 @@ export default function AdminDashboardPage() {
                     type="button"
                     disabled={anyMutationInFlight}
                     onClick={openCreateForm}
-                    className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8] disabled:opacity-50"
                   >
-                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                     <span>Create event</span>
                   </button>
                 )}

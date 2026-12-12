@@ -19,9 +19,9 @@ describe('EventEase brand metadata and cross-surface consistency', () => {
   it('provides a valid ticket-inspired favicon.svg matching BrandLogo geometry and EventEase colors', () => {
     expect(faviconSvg).toMatch(/<svg\b/i);
     expect(faviconSvg).toMatch(/viewBox="0 0 32 32"/i);
-    expect(faviconSvg).toMatch(/#0F172A/i);
-    expect(faviconSvg).toMatch(/#2563EB/i);
-    expect(faviconSvg).toMatch(/#FBBF24/i);
+    expect(faviconSvg).toMatch(/#171717/i);
+    expect(faviconSvg).toMatch(/#6D35D4/i);
+    expect(faviconSvg).toMatch(/#F59E0B/i);
 
     const { container } = render(<BrandLogo interactive={false} size="md" />);
     const logoSvg = container.querySelector('[data-brand-logo="true"] svg');

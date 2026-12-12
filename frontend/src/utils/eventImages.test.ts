@@ -140,4 +140,24 @@ describe('getEventImage', () => {
     expect(movie.categoryLabel).toBe('movies');
     expect(comedy.categoryLabel).toBe('comedy');
   });
+
+  it('prefers uploaded posterUrl resolved against backend origin and falls back cleanly when removed', () => {
+    const withPoster = getEventImage({
+      eventCode: 'DEMO-KA-2026',
+      name: 'Karan Aujla — Demo Concert',
+      category: 'concert',
+      posterUrl: '/uploads/posters/custom-poster.jpg',
+    });
+
+    expect(withPoster.src).toBe('http://localhost:5000/uploads/posters/custom-poster.jpg');
+    expect(withPoster.src).not.toBe(demoConcert1);
+
+    const withoutPoster = getEventImage({
+      eventCode: 'EVT-NEW-1',
+      name: 'Spring Theatre Play',
+      category: 'theatre',
+      posterUrl: null,
+    });
+    expect(withoutPoster.src).toBe(categoryTheatre);
+  });
 });

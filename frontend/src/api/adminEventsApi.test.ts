@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAuthSession, saveAuthSession } from '../auth/authStorage';
-import { addEventSeats, createEvent, deleteEvent, updateEvent } from './eventsApi';
+import {
+  addEventSeats,
+  createEvent,
+  deleteEvent,
+  updateEvent,
+  uploadEventPoster,
+} from './eventsApi';
 import { ApiError } from './httpClient';
 
 function createValidAdminToken(): string {
@@ -235,5 +241,53 @@ describe('eventsApi — admin operations', () => {
       status: 401,
     });
     expect(localStorage.getItem('eventease_auth')).toBeNull();
+  });
+
+  it('uploads event poster multipart FormData via POST /api/events/poster with Bearer auth and progress callback', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ posterUrl: '/uploads/posters/uploaded-banner.webp' }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const file = new File([new Uint8Array([0x52, 0x49, 0x46, 0x46])], 'banner.webp', {
+      type: 'image/webp',
+    });
+    const progressValues: number[] = [];
+
+    const result = await uploadEventPoster(file, {
+      onProgress: (percent) => progressValues.push(percent),
+    });
+
+    expect(result).toEqual({ posterUrl: '/uploads/posters/uploaded-banner.webp' });
+    expect(progressValues.length).toBeGreaterThanOrEqual(2);
+    expect(progressValues[progressValues.length - 1]).toBe(100);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/events\/poster$/);
+    expect(init.method).toBe('POST');
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get('poster')).toBe(file);
+
+    const headers = new Headers(init.headers);
+    expect(headers.get('Authorization')).toMatch(/^Bearer /);
+    // Browser must auto-generate multipart boundary without forcing application/json
+    expect(headers.get('Content-Type')).toBeNull();
+
+    const errorMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Unsupported image format.' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', errorMock);
+
+    await expect(uploadEventPoster(file)).rejects.toMatchObject({
+      name: ApiError.name,
+      status: 400,
+      message: 'Unsupported image format.',
+    });
   });
 });

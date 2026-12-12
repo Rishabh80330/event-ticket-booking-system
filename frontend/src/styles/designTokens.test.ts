@@ -15,5 +15,8 @@ describe('EventEase design tokens stylesheet', () => {
   it('includes focus-visible styling and prefers-reduced-motion safeguards', () => {
     expect(indexCss).toContain(':focus-visible');
     expect(indexCss).toContain('prefers-reduced-motion');
+    expect(indexCss).toContain('max-width: 100%');
+    expect(indexCss).toContain('overflow-x: clip');
+    expect(indexCss).toContain('.carousel-track');
   });
 });

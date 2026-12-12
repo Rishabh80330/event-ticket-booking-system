@@ -142,4 +142,15 @@ describe('EventCard booking navigation', () => {
     rerender(<EventCard event={sampleDemoEvent} />);
     expect(container.querySelector('.aspect-\\[16\\/9\\]')).not.toBeNull();
   });
+
+  it('displays custom uploaded posterUrl ahead of fallback artwork across event cards', () => {
+    const withPoster: EventDto = {
+      ...sampleDemoEvent,
+      posterUrl: '/uploads/posters/custom-card-poster.webp',
+    };
+
+    render(<EventCard event={withPoster} />);
+    const img = screen.getByRole('img', { name: /Karan Aujla — Demo Concert/i });
+    expect(img).toHaveAttribute('src', 'http://localhost:5000/uploads/posters/custom-card-poster.webp');
+  });
 });

@@ -1,3 +1,4 @@
+import { resolveApiAssetUrl } from '../api/httpClient';
 import categoryConference from '../assets/events/category-conference.jpg';
 import categorySports from '../assets/events/category-sports.jpg';
 import categoryTheatre from '../assets/events/category-theatre.jpg';
@@ -41,17 +42,19 @@ const CATEGORY_EVENT_IMAGES: Record<string, string> = {
 };
 
 /**
- * Resolves a locally bundled 16:9 image for an event card.
- * Demo event codes map explicitly to distinct venue photography without affecting future events,
- * which fall back cleanly to dedicated artwork per category and then to the neutral venue default.
+ * Resolves an image asset for an event card or showcase.
+ * Uploaded custom posters take top priority, followed by dedicated demo photography,
+ * canonical category fallbacks, and finally the neutral venue default.
  */
 export function getEventImage(
-  event: Pick<EventDto, 'eventCode' | 'name' | 'category'>
+  event: Pick<EventDto, 'eventCode' | 'name' | 'category' | 'posterUrl'>
 ): EventImageAsset {
   const normalizedCode = event.eventCode.trim().toUpperCase();
   const normalizedCategory = event.category.trim().toLowerCase();
+  const customPosterSrc = resolveApiAssetUrl(event.posterUrl);
 
   const src =
+    customPosterSrc ??
     DEMO_EVENT_IMAGES[normalizedCode] ??
     CATEGORY_EVENT_IMAGES[normalizedCategory] ??
     defaultEventImage;

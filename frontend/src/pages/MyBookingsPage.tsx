@@ -91,9 +91,9 @@ export default function MyBookingsPage() {
           prev.map((item) =>
             item.id === bookingId
               ? {
-                  ...item,
-                  status: 'cancelled',
-                }
+                ...item,
+                status: 'cancelled',
+              }
               : item
           )
         );
@@ -106,46 +106,58 @@ export default function MyBookingsPage() {
     }
   };
 
+  const confirmedCount = bookings.filter((item) => item.status === 'confirmed').length;
+  const cancelledCount = bookings.filter((item) => item.status === 'cancelled').length;
+
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My Bookings</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Review your reserved tickets, event details, and cancellation eligibility.
-            </p>
+      <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+        <header className="w-full min-w-0 overflow-hidden rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] bg-gradient-to-br from-[#F7F6FC] via-[#F1EBFF]/60 to-[#FFFFFF] p-4 text-[#171717] shadow-xs sm:rounded-3xl sm:p-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6D35D4]/20 bg-[#F1EBFF] px-3 py-1 text-xs font-semibold text-[#6D35D4]">
+                <Ticket className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+                <span>Digital Ticket Pass</span>
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
+                My Bookings
+              </h1>
+              <p className="text-sm text-[#666477]">
+                Review your reserved tickets, event details, and cancellation eligibility.
+              </p>
+            </div>
+
+            {!isLoading && !loadError && bookings.length > 0 && (
+              <Link
+                to="/events"
+                className="inline-flex items-center rounded-full border border-[#D5CFE3] bg-white px-5 py-2 text-sm font-medium text-[#171717] transition-colors hover:border-[#6D35D4]/45 hover:bg-[#F1EBFF]/50"
+              >
+                Browse events
+              </Link>
+            )}
           </div>
-          {!isLoading && !loadError && bookings.length > 0 && (
-            <Link
-              to="/events"
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-            >
-              Browse events
-            </Link>
-          )}
-        </div>
+        </header>
 
         {isLoading && (
           <div
             role="status"
             aria-live="polite"
-            className="rounded-xl border border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-600 shadow-xs"
+            className="rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] px-6 py-12 text-center text-sm text-[#666477] shadow-xs"
           >
             Loading your bookings...
           </div>
         )}
 
         {!isLoading && loadError && (
-          <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="space-y-4 rounded-3xl border border-[#EAE7F0] bg-white p-6 shadow-xs">
             <AlertBanner variant="error" message={loadError} />
             <div>
               <button
                 type="button"
                 onClick={() => void fetchBookings()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8]"
               >
-                <RefreshCw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <RefreshCw className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 <span>Try again</span>
               </button>
             </div>
@@ -153,17 +165,17 @@ export default function MyBookingsPage() {
         )}
 
         {!isLoading && !loadError && bookings.length === 0 && (
-          <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center shadow-xs">
-            <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-500">
-              <Ticket className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          <div className="rounded-3xl border border-[#EAE7F0] bg-[#F7F6FC] px-6 py-12 text-center shadow-xs">
+            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#EAE7F0] bg-white text-[#6D35D4]">
+              <Ticket className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
             </span>
-            <h2 className="mt-4 text-lg font-semibold text-slate-900">No bookings yet</h2>
-            <p className="mt-1.5 text-sm text-slate-600">
+            <h2 className="mt-4 text-lg font-bold text-[#171717]">No bookings yet</h2>
+            <p className="mt-1.5 text-sm text-[#666477]">
               You have not reserved tickets for any upcoming events yet.
             </p>
             <Link
               to="/events"
-              className="mt-5 inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+              className="mt-5 inline-flex items-center rounded-full bg-[#6D35D4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8]"
             >
               Browse events
             </Link>
@@ -171,7 +183,37 @@ export default function MyBookingsPage() {
         )}
 
         {!isLoading && !loadError && bookings.length > 0 && (
-          <div className="space-y-4">
+          <div className="space-y-5">
+            <section
+              aria-label="Booking summary"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+            >
+              <div className="rounded-2xl border border-[#EAE7F0] bg-white p-5 shadow-xs">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#666477]">
+                  Total reservations
+                </p>
+                <p className="mt-1 text-2xl font-bold tabular-nums text-[#171717]">
+                  {bookings.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-xs">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                  Active passes
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-emerald-900">
+                  {confirmedCount} confirmed
+                </p>
+              </div>
+              <div className="rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] p-5 shadow-xs">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#666477]">
+                  Cancelled history
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-[#171717]">
+                  {cancelledCount} cancelled
+                </p>
+              </div>
+            </section>
+
             <AlertBanner variant="success" message={cancelSuccess} />
             <AlertBanner variant="error" message={cancelError} />
 

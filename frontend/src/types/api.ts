@@ -45,6 +45,7 @@ export interface EventDto {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  posterUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -72,6 +73,7 @@ export interface EventSnapshotDto {
   category: string;
   dateTime: string;
   ticketPrice: number;
+  posterUrl?: string | null;
 }
 
 export interface BookingDto {
@@ -109,6 +111,11 @@ export interface EventMutationPayload {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  posterUrl?: string | null;
+}
+
+export interface UploadPosterResponse {
+  posterUrl: string;
 }
 
 export type UpdateEventPayload = Partial<EventMutationPayload>;

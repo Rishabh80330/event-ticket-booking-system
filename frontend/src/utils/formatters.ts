@@ -59,7 +59,7 @@ export function getEventAvailability(
       started,
       bookingDisabled,
       label: 'Event started',
-      className: 'font-medium text-slate-500',
+      className: 'font-medium text-[#666477]',
     };
   }
 

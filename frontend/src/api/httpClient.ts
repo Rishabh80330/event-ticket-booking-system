@@ -57,8 +57,9 @@ export function createHttpClient(config: HttpClientConfig): HttpClient {
     async request<T>(path: string, options: HttpRequestOptions = {}): Promise<T> {
       const { skipAuth = false, headers: customHeaders, ...init } = options;
       const headers = new Headers(customHeaders);
+      const isFormDataBody = typeof FormData !== 'undefined' && init.body instanceof FormData;
 
-      if (!headers.has('Content-Type')) {
+      if (!isFormDataBody && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
 
@@ -100,6 +101,30 @@ export function setUnauthorizedListener(listener: (() => void) | null): void {
 const DEFAULT_API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ||
   'http://localhost:5000/api';
+
+function deriveApiOrigin(apiBaseUrl: string): string {
+  try {
+    return new URL(apiBaseUrl).origin;
+  } catch {
+    return 'http://localhost:5000';
+  }
+}
+
+export const API_ORIGIN = deriveApiOrigin(DEFAULT_API_BASE_URL);
+
+export function resolveApiAssetUrl(assetPath: string | null | undefined): string | null {
+  const trimmed = assetPath?.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return `${API_ORIGIN}${normalizedPath}`;
+}
 
 export const apiClient = createHttpClient({
   baseUrl: DEFAULT_API_BASE_URL,

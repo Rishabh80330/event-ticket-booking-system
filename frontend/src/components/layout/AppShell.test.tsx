@@ -265,4 +265,46 @@ describe('AppShell Slice 12A redesign — brand navigation, city filter, quick s
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/events?venue=Bengaluru');
     expect(document.getElementById('mobile-navigation')).toBeNull();
   });
+
+  it('renders a horizontal category navigation bar for supported EventEase categories only', () => {
+    renderInteractiveShell('/events?category=movies');
+
+    const banner = screen.getByRole('banner');
+    const categoryNav = within(banner).getByRole('navigation', { name: /event categories/i });
+
+    expect(within(categoryNav).getByRole('link', { name: /^movies$/i })).toHaveAttribute(
+      'href',
+      '/events?category=movies'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^movies$/i }).className).toContain(
+      'text-[#6D35D4]'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^comedy$/i })).toHaveAttribute(
+      'href',
+      '/events?category=comedy'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^concerts$/i })).toHaveAttribute(
+      'href',
+      '/events?category=concert'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^theatre$/i })).toHaveAttribute(
+      'href',
+      '/events?category=theatre'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^sports$/i })).toHaveAttribute(
+      'href',
+      '/events?category=sports'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^conferences$/i })).toHaveAttribute(
+      'href',
+      '/events?category=conference'
+    );
+
+    expect(within(categoryNav).queryByRole('link', { name: /dining|stores|restaurants/i })).not.toBeInTheDocument();
+
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('w-full');
+    expect(main.className).toContain('min-w-0');
+    expect(banner.className).toContain('min-w-0');
+  });
 });

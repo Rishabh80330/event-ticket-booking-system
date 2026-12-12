@@ -7,6 +7,7 @@ import type {
   EventSearchParams,
   EventsResponse,
   UpdateEventPayload,
+  UploadPosterResponse,
 } from '../types/api';
 import { apiClient } from './httpClient';
 
@@ -125,4 +126,25 @@ export async function addEventSeats(eventId: string, seats: number): Promise<Eve
     }
   );
   return response.event;
+}
+
+export interface UploadPosterOptions {
+  onProgress?: (percent: number) => void;
+}
+
+export async function uploadEventPoster(
+  file: File,
+  options?: UploadPosterOptions
+): Promise<UploadPosterResponse> {
+  const formData = new FormData();
+  formData.append('poster', file);
+
+  options?.onProgress?.(20);
+  const result = await apiClient.request<UploadPosterResponse>('/events/poster', {
+    method: 'POST',
+    body: formData,
+  });
+  options?.onProgress?.(100);
+
+  return result;
 }

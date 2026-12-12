@@ -9,6 +9,12 @@ export interface CuratedHomeEvents {
   fillingFastEvents: EventDto[];
   featuredEvents: EventDto[];
   chronologicalUpcoming: EventDto[];
+  movieEvents: EventDto[];
+  comedyEvents: EventDto[];
+  concertEvents: EventDto[];
+  theatreEvents: EventDto[];
+  sportsEvents: EventDto[];
+  conferenceEvents: EventDto[];
 }
 
 export function sortEventsChronologically(events: EventDto[]): EventDto[] {
@@ -50,10 +56,19 @@ export function curateHomeEvents(events: EventDto[], nowMs = Date.now()): Curate
     bookableUpcoming.length > 0 ? bookableUpcoming : chronologicalUpcoming
   ).slice(0, SHELF_LIMIT);
 
+  const byCategory = (slug: string): EventDto[] =>
+    chronologicalUpcoming.filter((event) => event.category.trim().toLowerCase() === slug);
+
   return {
     heroEvent,
     fillingFastEvents,
     featuredEvents,
     chronologicalUpcoming,
+    movieEvents: byCategory('movies'),
+    comedyEvents: byCategory('comedy'),
+    concertEvents: byCategory('concert'),
+    theatreEvents: byCategory('theatre'),
+    sportsEvents: byCategory('sports'),
+    conferenceEvents: byCategory('conference'),
   };
 }

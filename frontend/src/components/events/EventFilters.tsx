@@ -15,7 +15,7 @@ interface EventFiltersProps {
 }
 
 const INPUT_CLASS =
-  'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600';
+  'mt-1 block w-full rounded-xl border border-[#D5CFE3] bg-white px-3 py-2 text-sm text-[#171717] placeholder:text-[#666477]/65 transition-colors focus:border-[#6D35D4] focus:outline-none';
 
 export function EventFilters({
   values,
@@ -38,16 +38,16 @@ export function EventFilters({
   }
 
   return (
-    <div role="search">
+    <div role="search" className="w-full min-w-0">
       <form
         noValidate
         onSubmit={handleFormSubmit}
         aria-label="Filter upcoming events"
-        className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
+        className="w-full min-w-0 rounded-2xl border border-[#EAE7F0] bg-white p-3.5 shadow-xs sm:p-5"
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           <div>
-            <label htmlFor="filter-name" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="filter-name" className="block text-xs font-semibold text-[#171717]">
               Event name
             </label>
             <input
@@ -63,7 +63,7 @@ export function EventFilters({
           </div>
 
           <div>
-            <label htmlFor="filter-venue" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="filter-venue" className="block text-xs font-semibold text-[#171717]">
               Venue
             </label>
             <input
@@ -78,7 +78,7 @@ export function EventFilters({
           </div>
 
           <div>
-            <label htmlFor="filter-category" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="filter-category" className="block text-xs font-semibold text-[#171717]">
               Category
             </label>
             <select
@@ -97,9 +97,12 @@ export function EventFilters({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 sm:gap-2">
             <div>
-              <label htmlFor="filter-min-price" className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="filter-min-price"
+                className="block text-xs font-semibold text-[#171717]"
+              >
                 Min price
               </label>
               <input
@@ -116,7 +119,10 @@ export function EventFilters({
             </div>
 
             <div>
-              <label htmlFor="filter-max-price" className="block text-xs font-medium text-slate-700">
+              <label
+                htmlFor="filter-max-price"
+                className="block text-xs font-semibold text-[#171717]"
+              >
                 Max price
               </label>
               <input
@@ -134,7 +140,10 @@ export function EventFilters({
           </div>
 
           <div>
-            <label htmlFor="filter-start-date" className="block text-xs font-medium text-slate-700">
+            <label
+              htmlFor="filter-start-date"
+              className="block text-xs font-semibold text-[#171717]"
+            >
               Start date
             </label>
             <input
@@ -148,7 +157,7 @@ export function EventFilters({
           </div>
 
           <div>
-            <label htmlFor="filter-end-date" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="filter-end-date" className="block text-xs font-semibold text-[#171717]">
               End date
             </label>
             <input
@@ -161,13 +170,13 @@ export function EventFilters({
             />
           </div>
 
-          <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
+          <div className="flex flex-wrap items-end gap-2.5 sm:col-span-2">
             <button
               type="submit"
               disabled={isSearching}
-              className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#6D35D4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5726B8] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Search className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
               <span>Search</span>
             </button>
 
@@ -175,9 +184,9 @@ export function EventFilters({
               type="button"
               onClick={onClear}
               disabled={!hasActiveFilters}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D5CFE3] bg-white px-5 py-2.5 text-sm font-medium text-[#171717] transition-colors hover:border-[#6D35D4]/45 hover:bg-[#F7F6FC] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RotateCcw className="h-4 w-4 text-slate-500" strokeWidth={1.75} aria-hidden="true" />
+              <RotateCcw className="h-4 w-4 text-[#666477]" strokeWidth={1.85} aria-hidden="true" />
               <span>Clear filters</span>
             </button>
           </div>

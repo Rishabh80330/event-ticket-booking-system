@@ -24,6 +24,33 @@ describe('Footer', () => {
       '/bookings'
     );
 
+    const categoryNav = within(footer).getByRole('navigation', { name: /footer browse formats/i });
+    expect(within(categoryNav).getByRole('link', { name: /^movies$/i })).toHaveAttribute(
+      'href',
+      '/events?category=movies'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^comedy$/i })).toHaveAttribute(
+      'href',
+      '/events?category=comedy'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^concerts$/i })).toHaveAttribute(
+      'href',
+      '/events?category=concert'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^theatre$/i })).toHaveAttribute(
+      'href',
+      '/events?category=theatre'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^sports$/i })).toHaveAttribute(
+      'href',
+      '/events?category=sports'
+    );
+    expect(within(categoryNav).getByRole('link', { name: /^conferences$/i })).toHaveAttribute(
+      'href',
+      '/events?category=conference'
+    );
+    expect(within(footer).queryByRole('link', { name: /dining|stores|restaurants/i })).not.toBeInTheDocument();
+
     const disclaimer = within(footer).getByText(/fictional showcase entries/i);
     expect(disclaimer).toBeInTheDocument();
     expect(disclaimer.textContent).toMatch(/movies/i);

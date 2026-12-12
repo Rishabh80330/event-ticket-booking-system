@@ -55,7 +55,7 @@ export default function LoginPage() {
       footer={
         <>
           New to EventEase?{' '}
-          <Link to="/register" className="font-medium text-blue-600 hover:text-blue-700">
+          <Link to="/register" className="font-semibold text-[#6D35D4] hover:text-[#5726B8]">
             Create an account
           </Link>
         </>
@@ -105,7 +105,7 @@ export default function LoginPage() {
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#6D35D4] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5726B8] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           <span>Sign in</span>

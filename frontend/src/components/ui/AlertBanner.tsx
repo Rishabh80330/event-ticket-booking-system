@@ -20,8 +20,8 @@ export function AlertBanner({ variant = 'error', message, id }: AlertBannerProps
       aria-live={isError ? 'assertive' : 'polite'}
       className={
         isError
-          ? 'flex items-start gap-2.5 rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800'
-          : 'flex items-start gap-2.5 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
+          ? 'flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800'
+          : 'flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800'
       }
     >
       {isError ? (

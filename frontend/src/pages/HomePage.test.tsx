@@ -440,7 +440,8 @@ describe('HomePage', () => {
     renderHomeRoute('/');
 
     const heroRegion = await screen.findByRole('region', { name: /featured spotlight/i });
-    expect(heroRegion.className).toMatch(/bg-slate-900/);
+    expect(heroRegion.className).not.toMatch(/bg-slate-900/);
+    expect(heroRegion.className).toMatch(/bg-\[#F7F6FC\]/);
 
     const categoryRegion = screen.getByRole('region', { name: /browse by category/i });
     expect(within(categoryRegion).getByRole('link', { name: /movies/i })).toHaveAttribute(

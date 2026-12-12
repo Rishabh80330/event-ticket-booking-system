@@ -53,83 +53,91 @@ export function BookingSummaryPanel({
     return (
       <section
         aria-label="Booking confirmation"
-        className="rounded-xl border border-emerald-200 bg-white p-6 shadow-xs"
+        className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm"
       >
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-            <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-700">
-              {confirmedBooking.status}
-            </p>
-            <h2 className="mt-0.5 text-lg font-semibold text-slate-900">Booking confirmed</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Your seats are reserved. Keep your booking reference handy for event entry.
-            </p>
+        <div className="border-b border-dashed border-emerald-200 bg-emerald-50/70 p-4 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                {confirmedBooking.status}
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold text-[#171717]">Booking confirmed</h2>
+              <p className="mt-1 text-sm text-[#666477]">
+                Your seats are reserved. Keep your booking reference handy for event entry.
+              </p>
+            </div>
           </div>
         </div>
 
-        <dl className="mt-5 space-y-2.5 border-y border-slate-100 py-4 text-sm">
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Booking ID</dt>
-            <dd className="font-mono text-xs font-medium text-slate-900">{confirmedBooking.id}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Event</dt>
-            <dd className="text-right font-medium text-slate-900">
-              {confirmedBooking.eventSnapshot.name}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Event code</dt>
-            <dd className="font-mono text-xs text-slate-700">
-              {confirmedBooking.eventSnapshot.eventCode}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Venue</dt>
-            <dd className="text-right text-slate-700">{confirmedBooking.eventSnapshot.venue}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Event date</dt>
-            <dd className="tabular-nums text-slate-700">
-              {formatEventDateTime(confirmedBooking.eventSnapshot.dateTime)}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Tickets</dt>
-            <dd className="font-medium tabular-nums text-slate-900">{confirmedBooking.tickets}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-slate-500">Booked on</dt>
-            <dd className="tabular-nums text-slate-700">
-              {formatEventDateTime(confirmedBooking.bookedAt)}
-            </dd>
-          </div>
-        </dl>
+        <div className="p-4 sm:p-6">
+          <dl className="space-y-2.5 border-b border-[#EAE7F0] pb-4 text-sm">
+            <div className="flex items-center justify-between gap-4">
+              <dt className="shrink-0 text-[#666477]">Booking ID</dt>
+              <dd className="min-w-0 break-all text-right font-mono text-xs font-medium text-[#171717]">
+                {confirmedBooking.id}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Event</dt>
+              <dd className="text-right font-semibold text-[#171717]">
+                {confirmedBooking.eventSnapshot.name}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Event code</dt>
+              <dd className="font-mono text-xs text-[#666477]">
+                {confirmedBooking.eventSnapshot.eventCode}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Venue</dt>
+              <dd className="text-right text-[#171717]">{confirmedBooking.eventSnapshot.venue}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Event date</dt>
+              <dd className="tabular-nums text-[#171717]">
+                {formatEventDateTime(confirmedBooking.eventSnapshot.dateTime)}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Tickets</dt>
+              <dd className="font-semibold tabular-nums text-[#171717]">
+                {confirmedBooking.tickets}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <dt className="text-[#666477]">Booked on</dt>
+              <dd className="tabular-nums text-[#171717]">
+                {formatEventDateTime(confirmedBooking.bookedAt)}
+              </dd>
+            </div>
+          </dl>
 
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-sm font-medium text-slate-700">Total paid</span>
-          <span className="text-lg font-semibold tabular-nums text-slate-900">
-            {formatCurrency(confirmedBooking.totalPrice)}
-          </span>
-        </div>
+          <div className="mt-4 flex items-center justify-between">
+            <span className="text-sm font-medium text-[#666477]">Total paid</span>
+            <span className="text-lg font-bold tabular-nums text-[#171717]">
+              {formatCurrency(confirmedBooking.totalPrice)}
+            </span>
+          </div>
 
-        <div className="mt-6 flex flex-col gap-2.5">
-          <Link
-            to="/bookings"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-          >
-            <span>View my bookings</span>
-            <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          </Link>
-          <Link
-            to="/events"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-          >
-            Browse events
-          </Link>
+          <div className="mt-6 flex flex-col gap-2.5">
+            <Link
+              to="/bookings"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#6D35D4] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5726B8]"
+            >
+              <span>View my bookings</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+            </Link>
+            <Link
+              to="/events"
+              className="inline-flex items-center justify-center rounded-full border border-[#D5CFE3] bg-white px-5 py-2.5 text-sm font-medium text-[#171717] transition-colors hover:bg-[#F7F6FC]"
+            >
+              Browse events
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -197,28 +205,28 @@ export function BookingSummaryPanel({
   return (
     <section
       aria-label="Ticket booking summary"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
+      className="w-full min-w-0 rounded-2xl border border-[#EAE7F0] bg-white p-4 shadow-sm sm:rounded-3xl sm:p-7"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="flex items-start justify-between gap-4 border-b border-[#EAE7F0] pb-4">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#666477]">
             Ticket price
           </p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
+          <p className="mt-1 text-2xl font-bold tabular-nums text-[#171717]">
             {formatCurrency(event.ticketPrice)}
           </p>
-          <p className="text-xs text-slate-500">per ticket</p>
+          <p className="text-xs text-[#666477]">per ticket</p>
         </div>
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600">
-          <Ticket className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-[#EAE7F0] bg-[#F1EBFF] text-[#6D35D4]">
+          <Ticket className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
         </span>
       </div>
 
       {bookingUnavailable ? (
         <div className="mt-5 space-y-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-            <p className="font-medium text-slate-900">{unavailableHeading}</p>
-            <p className="mt-1 text-slate-600">
+          <div className="rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] px-4 py-3 text-sm text-[#666477]">
+            <p className="font-semibold text-[#171717]">{unavailableHeading}</p>
+            <p className="mt-1">
               {soldOut
                 ? 'All seats for this event have been reserved.'
                 : 'Ticket booking closes once the scheduled event time has passed.'}
@@ -227,7 +235,7 @@ export function BookingSummaryPanel({
           <button
             type="button"
             disabled
-            className="w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-medium text-slate-500"
+            className="w-full cursor-not-allowed rounded-full bg-[#EAE7F0] px-5 py-3 text-sm font-semibold text-[#666477]"
           >
             {submitLabel}
           </button>
@@ -237,7 +245,7 @@ export function BookingSummaryPanel({
           <div>
             <label
               htmlFor="ticket-quantity"
-              className="block text-sm font-medium text-slate-800"
+              className="block text-sm font-semibold text-[#171717]"
             >
               Ticket quantity
             </label>
@@ -246,9 +254,9 @@ export function BookingSummaryPanel({
                 type="button"
                 disabled={!canDecrement}
                 onClick={() => handleStep(-1)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D5CFE3] bg-white text-[#171717] transition-colors hover:border-[#6D35D4] hover:bg-[#F1EBFF] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Minus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Minus className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 <span className="sr-only">Decrease ticket quantity</span>
               </button>
 
@@ -268,33 +276,33 @@ export function BookingSummaryPanel({
                 }}
                 aria-invalid={activeError ? 'true' : 'false'}
                 aria-describedby={describedById}
-                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-center text-sm font-medium tabular-nums text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 disabled:bg-slate-50"
+                className="h-10 w-full rounded-xl border border-[#D5CFE3] bg-white px-3 text-center text-sm font-semibold tabular-nums text-[#171717] focus:border-[#6D35D4] focus:outline-none focus:ring-2 focus:ring-[#6D35D4]/20 disabled:bg-[#F7F6FC]"
               />
 
               <button
                 type="button"
                 disabled={!canIncrement}
                 onClick={() => handleStep(1)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D5CFE3] bg-white text-[#171717] transition-colors hover:border-[#6D35D4] hover:bg-[#F1EBFF] disabled:cursor-not-allowed disabled:opacity-45"
               >
-                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <Plus className="h-4 w-4" strokeWidth={1.85} aria-hidden="true" />
                 <span className="sr-only">Increase ticket quantity</span>
               </button>
             </div>
-            <p id="ticket-quantity-hint" className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p id="ticket-quantity-hint" className="mt-1.5 text-xs tabular-nums text-[#666477]">
               Maximum {event.seatsAvailable} {event.seatsAvailable === 1 ? 'seat' : 'seats'}{' '}
               available
             </p>
           </div>
 
-          <div className="space-y-2 rounded-lg border border-slate-100 bg-slate-50 px-4 py-3 text-sm">
-            <div className="flex items-center justify-between text-slate-600">
+          <div className="space-y-2 rounded-2xl border border-[#EAE7F0] bg-[#F7F6FC] px-4 py-3.5 text-sm">
+            <div className="flex items-center justify-between text-[#666477]">
               <span>Tickets selected</span>
-              <span className="tabular-nums">
+              <span className="font-medium tabular-nums text-[#171717]">
                 {validDisplayQuantity} × {formatCurrency(event.ticketPrice)}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-slate-200 pt-2 font-semibold text-slate-900">
+            <div className="flex items-center justify-between border-t border-[#EAE7F0] pt-2.5 font-bold text-[#171717]">
               <span>Total</span>
               <span className="text-base tabular-nums">{formatCurrency(estimatedTotal)}</span>
             </div>
@@ -305,7 +313,7 @@ export function BookingSummaryPanel({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-400"
+            className="w-full rounded-full bg-[#6D35D4] px-5 py-3 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#5726B8] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitLabel}
           </button>

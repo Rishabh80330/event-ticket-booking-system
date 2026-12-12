@@ -1,22 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #fafaf9;
-  --color-canvas-warm: #faf9f7;
+  --color-canvas: #ffffff;
+  --color-canvas-warm: #f7f6fc;
   --color-surface: #ffffff;
-  --color-surface-subtle: #f1f5f9;
-  --color-hero-bg: #0f172a;
-  --color-ink: #0f172a;
-  --color-ink-secondary: #334155;
-  --color-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
+  --color-surface-subtle: #f1ebff;
+  --color-hero-bg: #f7f6fc;
+  --color-ink: #171717;
+  --color-ink-secondary: #666477;
+  --color-muted: #666477;
+  --color-border: #eae7f0;
+  --color-border-strong: #d5cfe3;
+  --color-accent: #6d35d4;
+  --color-accent-hover: #5726b8;
 }
 
 @layer base {
+  html {
+    color-scheme: light;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   body {
+    width: 100%;
+    max-width: 100%;
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family:
@@ -28,6 +37,13 @@
       'Segoe UI',
       sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100%;
   }
 
   :where(a, button, input, select, textarea):focus-visible {
@@ -44,5 +60,29 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-track {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .carousel-track {
+    scroll-behavior: smooth;
   }
 }
