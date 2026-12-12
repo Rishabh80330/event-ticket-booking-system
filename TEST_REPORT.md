@@ -7,17 +7,18 @@
 
 ## Executive Summary
 
-All automated backend and frontend verification checks ran directly against the current repository state on **2026-12-12** and **passed with zero failures and zero skipped tests**:
+All automated backend and frontend verification checks ran against the latest repository state on **12 December 2026** and **passed with zero failures and zero skipped tests**:
 
 | Check | Command | Result | Suites / Files | Tests | Duration | Target / Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Backend TypeScript Check** | `cd backend && npm run typecheck` | PASS (exit 0) | — | — | — | `tsc -p tsconfig.test.json --noEmit` |
-| **Backend Jest Suite** | `cd backend && npm test` | PASS (exit 0) | 12 / 12 passed | 93 / 93 passed (0 failed, 0 skipped) | 55.039 s | Real MongoDB Atlas `eventease_test` (run outside networkless sandbox) |
+| **Backend Jest Suite** | `cd backend && npm test -- --runInBand` | PASS (exit 0) | 12 / 12 passed | 94 / 94 passed (0 failed, 0 skipped) | 56.835 s | MongoDB Atlas `eventease_test` (Cloudinary SDK mocked) |
+| **Backend Production Build** | `cd backend && npm run build` | PASS (exit 0) | — | — | — | `tsc` |
 | **Frontend TypeScript Check** | `cd frontend && npm run typecheck` | PASS (exit 0) | — | — | — | `tsc -b --noEmit` |
-| **Frontend Production Build** | `cd frontend && npm run build` | PASS (exit 0) | — | — | 7.07 s | `tsc -b && vite build` (2,286 modules transformed) |
-| **Frontend Vitest Suite** | `cd frontend && npm test -- --maxWorkers=2` | PASS (exit 0) | 27 / 27 passed | 163 / 163 passed (0 failed, 0 skipped) | 47.81 s | Vitest v5.1.2 (`jsdom`) |
+| **Frontend Production Build** | `cd frontend && npm run build` | PASS (exit 0) | — | — | 3.27 s | Vite `6.4.6`, 2,286 modules transformed |
+| **Frontend Vitest Suite** | `cd frontend && npm test -- --run` | PASS (exit 0) | 27 / 27 passed | 163 / 163 passed (0 failed, 0 skipped) | 25.44 s | Vitest (`jsdom`) |
 
-> **Combined Automated Test Count:** **256 passed / 256 total** (93 backend Jest + 163 frontend Vitest), **0 failed**, **0 skipped**.
+> **Combined Automated Test Count:** **257 passed / 257 total** (94 backend Jest + 163 frontend Vitest), **0 failed**, **0 skipped**.
 
 ---
 
@@ -33,31 +34,13 @@ Exit code: 0
 
 ### 1.2 Backend Jest Integration & Setup Suites
 
-Executed from `backend/` using `npm test` (`jest`, `maxWorkers: 1` per `jest.config.cjs`).
-
-*Note on execution environment:* An initial run inside the network-restricted terminal sandbox failed on Atlas DNS resolution (`querySrv ECONNREFUSED` for Atlas cluster) across the 10 database-backed suites while `cors.test.ts` and `setup.test.ts` passed (`6 passed, 87 failed`). Re-running the exact same `npm test` command with Atlas network access enabled against `eventease_test` passed all 12 suites cleanly:
+Executed from `backend/` using `npm test -- --runInBand` against `eventease_test` (with Cloudinary SDK calls mocked in `tests/integration/eventPosterUpload.test.ts` so no external network calls occur):
 
 ```text
-> eventease-backend@1.0.0 test
-> jest
-
-PASS tests/integration/seedAdmin.test.ts (5.098 s)
-PASS tests/integration/events.test.ts (10.198 s)
-PASS tests/integration/eventPosterUpload.test.ts
-PASS tests/integration/auth.login.test.ts
-PASS tests/integration/auth.register.test.ts
-PASS tests/integration/bookings.cancel.test.ts (5.701 s)
-PASS tests/integration/events.addSeats.test.ts
-PASS tests/integration/seedDemoEvents.test.ts
-PASS tests/integration/bookings.test.ts (7.605 s)
-PASS tests/integration/resetAdminPassword.test.ts
-PASS tests/integration/cors.test.ts
-PASS tests/setup.test.ts
-
 Test Suites: 12 passed, 12 total
-Tests:       93 passed, 93 total
+Tests:       94 passed, 94 total
 Snapshots:   0 total
-Time:        55.039 s
+Time:        56.835 s
 ```
 
 #### Backend Suites Covered
@@ -67,12 +50,20 @@ Time:        55.039 s
 4. `tests/integration/auth.login.test.ts` — Login validation, password verification, JWT claims/expiration, and unauthorized handling.
 5. `tests/integration/events.test.ts` — Admin-only CRUD, unique `eventCode`, future date validation, and multi-criteria search.
 6. `tests/integration/events.addSeats.test.ts` — Admin-only `POST /api/events/:id/add-seats`, integer validation, and `$inc` preservation of existing bookings.
-7. `tests/integration/eventPosterUpload.test.ts` — Admin-only multipart poster upload (`POST /api/events/poster`), file type/size limits, and static serving from `/uploads/posters`.
+7. `tests/integration/eventPosterUpload.test.ts` — Admin-only multipart poster upload (`POST /api/events/poster`) via Cloudinary `upload_stream`, missing configuration checks, 5 MB & JPEG/PNG/WebP magic-byte validation, Cloudinary HTTPS URL & legacy local path validation, booking snapshot `posterUrl` preservation, and safe Cloudinary asset deletion.
 8. `tests/integration/bookings.test.ts` — Authenticated ticket booking (`POST /api/events/:id/book`), quantity validation, transactional seat deduction, concurrent oversell protection, and `GET /api/bookings/me`.
 9. `tests/integration/bookings.cancel.test.ts` — Owner-only pre-event cancellation (`POST /api/bookings/:id/cancel`), transactional seat restoration, double-cancellation prevention, and concurrent cancel safety.
 10. `tests/integration/seedAdmin.test.ts` — Idempotent admin creation, non-promotion of standard users, credential safety, and `NODE_ENV=test` guard.
 11. `tests/integration/resetAdminPassword.test.ts` — Safe one-time admin password reset without altering email, role, or catalog/booking records.
 12. `tests/integration/seedDemoEvents.test.ts` — Idempotent `$setOnInsert` seeding of fictional Movies and Stand-up Comedy listings and `_test` DB refusal.
+
+### 1.3 Backend Production Build
+
+```text
+> eventease-backend@1.0.0 build
+> tsc
+Exit code: 0
+```
 
 ---
 
@@ -93,28 +84,19 @@ Exit code: 0
 > tsc -b && vite build
 
 vite v6.4.6 building for production...
-transforming...
-✓ 2286 modules transformed.
-rendering chunks...
-computing gzip size...
-✓ built in 7.07s
+2,286 modules transformed
+Built in 3.27s
 Exit code: 0
 ```
 
-Generated production bundle includes `dist/index.html` (`0.76 kB`), compiled CSS (`41.74 kB`), JS bundle (`393.51 kB`), and local event/category image assets.
-
 ### 2.3 Frontend Vitest Suite
 
-Executed from `frontend/` using `npm test -- --maxWorkers=2`:
+Executed from `frontend/` using `npm test -- --run`:
 
 ```text
-> eventease-frontend@1.0.0 test
-> vitest run
-
 Test Files  27 passed (27)
      Tests  163 passed (163)
-  Start at  16:24:52
-  Duration  47.81s
+  Duration  25.44s
 ```
 
 #### Frontend Test Files Breakdown
@@ -150,6 +132,15 @@ Test Files  27 passed (27)
 
 ---
 
-## 3. Headless Chromium Responsive Verification
+## 3. Cloudinary Persistent Storage Verification
 
-In addition to Vitest (`jsdom`), the compiled frontend bundle (`vite preview`) was inspected in headless Google Chrome via CDP at mobile and desktop viewports (`393×852`, `320×700`, `360×780`, `390×844`, `440×956`, and `1440×900`), confirming zero horizontal page overflow (`window.innerWidth === viewportWidth` and `document.documentElement.scrollWidth === viewportWidth` on all tested mobile widths) and capturing all screenshots under `docs/screenshots/`.
+- **Integration & Upload Validation:** Cloudinary SDK (`cloudinary@2.11.0`) streams validated poster buffers into `eventease/posters` (`resource_type: 'image'`, unique public IDs), enforcing a 5 MB limit and JPEG, PNG, and WebP magic-byte verification.
+- **Credential & URL Safety:** Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) are loaded from environment variables without logging. Backend utilities return and validate HTTPS `res.cloudinary.com` `secure_url` values and extract `public_id` paths strictly confined to `eventease/posters`.
+- **Safe Asset Lifecycle:** Deletion is restricted to validated Cloudinary poster public IDs only after confirming no other `Event` or `Booking.eventSnapshot.posterUrl` references the URL. Cleanup failures are caught cleanly so event update and delete operations never fail after database persistence.
+- **Automated & Manual Verification:** Automated Cloudinary upload, validation, and lifecycle checks pass inside the 94 backend Jest tests (with the Cloudinary SDK mocked). Manual local verification also confirmed end-to-end poster upload, image persistence after browser refresh, poster replacement, and event deletion.
+
+---
+
+## 4. Headless Chromium Responsive Verification
+
+In addition to Vitest (`jsdom`), the compiled frontend bundle (`vite preview`) was previously inspected in headless Google Chrome via CDP at mobile and desktop viewports (`393×852`, `320×700`, `360×780`, `390×844`, `440×956`, and `1440×900`), confirming zero horizontal page overflow (`window.innerWidth === viewportWidth` and `document.documentElement.scrollWidth === viewportWidth` on all tested mobile widths) and capturing the screenshots under `docs/screenshots/`.

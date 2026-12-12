@@ -1,17 +1,30 @@
-import fs from 'fs/promises';
-import os from 'os';
-import path from 'path';
+import { PassThrough } from 'stream';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import request from 'supertest';
 import app from '../../src/app';
 import { USER_ROLES } from '../../src/constants/roles';
 import User from '../../src/models/User';
+import { deletePosterFileByUrl } from '../../src/utils/posterStorage';
 import {
   clearTestDatabase,
   connectTestDatabase,
   disconnectTestDatabase,
 } from '../setup/testDb';
+
+const mockCloudinaryConfig = jest.fn();
+const mockUploadStream = jest.fn();
+const mockDestroy = jest.fn();
+
+jest.mock('cloudinary', () => ({
+  v2: {
+    config: (...args: unknown[]) => mockCloudinaryConfig(...args),
+    uploader: {
+      upload_stream: (...args: unknown[]) => mockUploadStream(...args),
+      destroy: (...args: unknown[]) => mockDestroy(...args),
+    },
+  },
+}));
 
 function futureIso(daysFromNow: number): string {
   return new Date(Date.now() + daysFromNow * 24 * 60 * 60 * 1000).toISOString();
@@ -40,6 +53,12 @@ function createValidWebpBuffer(): Buffer {
   return buf;
 }
 
+function detectExtensionFromBuffer(buffer: Buffer): 'jpg' | 'png' | 'webp' {
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
+  if (buffer[0] === 0x89 && buffer[1] === 0x50) return 'png';
+  return 'webp';
+}
+
 async function createUserAndLogin(role: 'user' | 'admin', suffix = '1'): Promise<string> {
   const email = `poster_${role}${suffix}@example.com`;
   const password = 'Password123!';
@@ -66,14 +85,16 @@ async function createUserAndLogin(role: 'user' | 'admin', suffix = '1'): Promise
   return loginRes.body.token as string;
 }
 
-describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
-  let tempUploadRoot: string;
-  let previousUploadDir: string | undefined;
+describe('Event Poster Upload & Cloudinary Lifecycle (/api/events/poster)', () => {
+  let prevCloudName: string | undefined;
+  let prevApiKey: string | undefined;
+  let prevApiSecret: string | undefined;
+  let uploadCounter = 0;
 
   beforeAll(async () => {
-    previousUploadDir = process.env.UPLOAD_DIR;
-    tempUploadRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'eventease-posters-'));
-    process.env.UPLOAD_DIR = tempUploadRoot;
+    prevCloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    prevApiKey = process.env.CLOUDINARY_API_KEY;
+    prevApiSecret = process.env.CLOUDINARY_API_SECRET;
 
     await connectTestDatabase();
     expect(mongoose.connection.name).toBe('eventease_test');
@@ -81,8 +102,38 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
 
   beforeEach(async () => {
     await clearTestDatabase();
-    await fs.rm(tempUploadRoot, { recursive: true, force: true });
-    await fs.mkdir(tempUploadRoot, { recursive: true });
+    uploadCounter = 0;
+    process.env.CLOUDINARY_CLOUD_NAME = 'demo-eventease';
+    process.env.CLOUDINARY_API_KEY = 'demo-api-key';
+    process.env.CLOUDINARY_API_SECRET = 'demo-api-secret';
+
+    mockCloudinaryConfig.mockReset();
+    mockUploadStream.mockReset();
+    mockDestroy.mockReset();
+
+    mockUploadStream.mockImplementation(
+      (
+        options: { folder: string; public_id: string; resource_type: string },
+        callback: (err: Error | undefined, result?: { secure_url: string; public_id: string }) => void
+      ) => {
+        const chunks: Buffer[] = [];
+        const stream = new PassThrough();
+        stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+        stream.on('finish', () => {
+          uploadCounter += 1;
+          const combined = Buffer.concat(chunks);
+          const ext = detectExtensionFromBuffer(combined);
+          const fullPublicId = `${options.folder}/${options.public_id}`;
+          callback(undefined, {
+            public_id: fullPublicId,
+            secure_url: `https://res.cloudinary.com/demo-eventease/image/upload/v170000000${uploadCounter}/${fullPublicId}.${ext}`,
+          });
+        });
+        return stream;
+      }
+    );
+
+    mockDestroy.mockResolvedValue({ result: 'ok' });
   }, 15000);
 
   afterEach(async () => {
@@ -91,12 +142,15 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
 
   afterAll(async () => {
     await disconnectTestDatabase();
-    if (previousUploadDir === undefined) {
-      delete process.env.UPLOAD_DIR;
-    } else {
-      process.env.UPLOAD_DIR = previousUploadDir;
-    }
-    await fs.rm(tempUploadRoot, { recursive: true, force: true });
+
+    if (prevCloudName === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
+    else process.env.CLOUDINARY_CLOUD_NAME = prevCloudName;
+
+    if (prevApiKey === undefined) delete process.env.CLOUDINARY_API_KEY;
+    else process.env.CLOUDINARY_API_KEY = prevApiKey;
+
+    if (prevApiSecret === undefined) delete process.env.CLOUDINARY_API_SECRET;
+    else process.env.CLOUDINARY_API_SECRET = prevApiSecret;
   }, 15000);
 
   it('rejects unauthenticated requests and non-admin users from uploading posters', async () => {
@@ -113,9 +167,10 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .set('Authorization', `Bearer ${userToken}`)
       .attach('poster', jpeg, { filename: 'poster.jpg', contentType: 'image/jpeg' });
     expect(forbiddenRes.status).toBe(403);
+    expect(mockUploadStream).not.toHaveBeenCalled();
   });
 
-  it('uploads valid JPG, PNG, and WebP posters for authenticated admins and serves them safely', async () => {
+  it('uploads valid JPG, PNG, and WebP posters to Cloudinary using upload_stream and unique public_ids', async () => {
     const adminToken = await createUserAndLogin(USER_ROLES.ADMIN, 'valid');
 
     const jpgRes = await request(app)
@@ -124,7 +179,9 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .attach('poster', createValidJpegBuffer(), { filename: 'concert.jpeg', contentType: 'image/jpeg' });
 
     expect(jpgRes.status).toBe(201);
-    expect(jpgRes.body.posterUrl).toMatch(/^\/uploads\/posters\/[a-zA-Z0-9-]+\.jpg$/);
+    expect(jpgRes.body.posterUrl).toMatch(
+      /^https:\/\/res\.cloudinary\.com\/demo-eventease\/image\/upload\/v\d+\/eventease\/posters\/[a-zA-Z0-9_-]+\.jpg$/
+    );
 
     const pngRes = await request(app)
       .post('/api/events/poster')
@@ -132,7 +189,9 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .attach('poster', createValidPngBuffer(), { filename: 'poster.png', contentType: 'image/png' });
 
     expect(pngRes.status).toBe(201);
-    expect(pngRes.body.posterUrl).toMatch(/^\/uploads\/posters\/[a-zA-Z0-9-]+\.png$/);
+    expect(pngRes.body.posterUrl).toMatch(
+      /^https:\/\/res\.cloudinary\.com\/demo-eventease\/image\/upload\/v\d+\/eventease\/posters\/[a-zA-Z0-9_-]+\.png$/
+    );
 
     const webpRes = await request(app)
       .post('/api/events/poster')
@@ -140,14 +199,35 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .attach('poster', createValidWebpBuffer(), { filename: 'poster.webp', contentType: 'image/webp' });
 
     expect(webpRes.status).toBe(201);
-    expect(webpRes.body.posterUrl).toMatch(/^\/uploads\/posters\/[a-zA-Z0-9-]+\.webp$/);
+    expect(webpRes.body.posterUrl).toMatch(
+      /^https:\/\/res\.cloudinary\.com\/demo-eventease\/image\/upload\/v\d+\/eventease\/posters\/[a-zA-Z0-9_-]+\.webp$/
+    );
 
-    const servedRes = await request(app).get(jpgRes.body.posterUrl);
-    expect(servedRes.status).toBe(200);
-    expect(servedRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(mockCloudinaryConfig).toHaveBeenCalledTimes(3);
+    expect(mockUploadStream).toHaveBeenCalledTimes(3);
+    const firstCallOptions = mockUploadStream.mock.calls[0][0] as Record<string, unknown>;
+    expect(firstCallOptions).toMatchObject({
+      folder: 'eventease/posters',
+      resource_type: 'image',
+    });
   });
 
-  it('rejects unsupported file types, spoofed MIME/extensions, missing files, and >5MB files', async () => {
+  it('fails cleanly when required Cloudinary configuration is missing without exposing secrets', async () => {
+    const adminToken = await createUserAndLogin(USER_ROLES.ADMIN, 'missingcfg');
+    delete process.env.CLOUDINARY_API_SECRET;
+
+    const res = await request(app)
+      .post('/api/events/poster')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .attach('poster', createValidJpegBuffer(), { filename: 'poster.jpg', contentType: 'image/jpeg' });
+
+    expect(res.status).toBe(500);
+    expect(res.body.message).toMatch(/cloudinary/i);
+    expect(res.body.message).not.toContain('demo-api-key');
+    expect(mockUploadStream).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported file types, spoofed MIME/extensions, missing files, and >5MB files before Cloudinary upload', async () => {
     const adminToken = await createUserAndLogin(USER_ROLES.ADMIN, 'reject');
 
     const missingRes = await request(app)
@@ -155,7 +235,6 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(missingRes.status).toBe(400);
 
-    // Text/SVG disguised as image/jpeg with .jpg filename -> must fail magic-byte check
     const spoofedRes = await request(app)
       .post('/api/events/poster')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -182,9 +261,10 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
       .attach('poster', oversizedBuffer, { filename: 'huge.jpg', contentType: 'image/jpeg' });
     expect(oversizedRes.status).toBe(400);
     expect(oversizedRes.body.message).toMatch(/5\s*mb|size/i);
+    expect(mockUploadStream).not.toHaveBeenCalled();
   });
 
-  it('persists uploaded posters across create/list/edit, rejects unsafe poster URLs, and includes poster in booking snapshot', async () => {
+  it('accepts valid Cloudinary HTTPS URLs and legacy local paths, rejects unsafe URLs, and preserves booking snapshot posterUrl', async () => {
     const adminToken = await createUserAndLogin(USER_ROLES.ADMIN, 'crud');
     const userToken = await createUserAndLogin(USER_ROLES.USER, 'booker');
 
@@ -195,21 +275,29 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
     expect(uploadRes.status).toBe(201);
     const posterUrl = uploadRes.body.posterUrl as string;
 
-    // Reject forged/arbitrary external or traversal posterUrl values
-    const unsafeCreateRes = await request(app)
-      .post('/api/events')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        eventCode: 'EVT-UNSAFE-URL',
-        name: 'Unsafe Event',
-        venue: 'Arena',
-        category: 'concert',
-        dateTime: futureIso(5),
-        ticketPrice: 500,
-        seatsAvailable: 20,
-        posterUrl: 'https://evil.example/fake.jpg',
-      });
-    expect(unsafeCreateRes.status).toBe(400);
+    const invalidUrls = [
+      'https://evil.example/fake.jpg',
+      'http://res.cloudinary.com/demo-eventease/image/upload/eventease/posters/abc.jpg',
+      'https://res.cloudinary.com/demo-eventease/image/upload/other-folder/abc.jpg',
+      'not-a-valid-url',
+    ];
+
+    for (const badUrl of invalidUrls) {
+      const unsafeCreateRes = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: `EVT-UNSAFE-${Math.random().toString(36).slice(2, 7)}`,
+          name: 'Unsafe Event',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureIso(5),
+          ticketPrice: 500,
+          seatsAvailable: 20,
+          posterUrl: badUrl,
+        });
+      expect(unsafeCreateRes.status).toBe(400);
+    }
 
     const createRes = await request(app)
       .post('/api/events')
@@ -228,6 +316,22 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
     expect(createRes.status).toBe(201);
     expect(createRes.body.event.posterUrl).toBe(posterUrl);
 
+    // Legacy local poster path compatibility remains intact
+    const legacyCreateRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'EVT-POSTER-LEGACY',
+        name: 'Legacy Poster Event',
+        venue: 'Pune Hall',
+        category: 'theatre',
+        dateTime: futureIso(6),
+        ticketPrice: 499,
+        seatsAvailable: 15,
+        posterUrl: '/uploads/posters/legacy-poster-123.jpg',
+      });
+    expect(legacyCreateRes.status).toBe(201);
+
     const eventId = createRes.body.event.id as string;
     const listRes = await request(app)
       .get('/api/events')
@@ -243,22 +347,21 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
     expect(bookRes.body.booking.eventSnapshot.posterUrl).toBe(posterUrl);
   });
 
-  it('deletes unreferenced poster files on replace, removal, and delete while preserving files shared by another event', async () => {
+  it('deletes unused Cloudinary assets safely on replace/remove/delete while preserving posters referenced by other events or bookings', async () => {
     const adminToken = await createUserAndLogin(USER_ROLES.ADMIN, 'cleanup');
+    const userToken = await createUserAndLogin(USER_ROLES.USER, 'snapshot-holder');
 
     const upload1 = await request(app)
       .post('/api/events/poster')
       .set('Authorization', `Bearer ${adminToken}`)
       .attach('poster', createValidJpegBuffer(), { filename: 'one.jpg', contentType: 'image/jpeg' });
     const poster1Url = upload1.body.posterUrl as string;
-    const poster1DiskPath = path.join(tempUploadRoot, 'posters', path.basename(poster1Url));
 
     const upload2 = await request(app)
       .post('/api/events/poster')
       .set('Authorization', `Bearer ${adminToken}`)
       .attach('poster', createValidPngBuffer(), { filename: 'two.png', contentType: 'image/png' });
     const poster2Url = upload2.body.posterUrl as string;
-    const poster2DiskPath = path.join(tempUploadRoot, 'posters', path.basename(poster2Url));
 
     const eventA = await request(app)
       .post('/api/events')
@@ -290,30 +393,44 @@ describe('Event Poster Upload & Lifecycle (/api/events/poster)', () => {
     const eventAId = eventA.body.event.id as string;
     const eventBId = eventB.body.event.id as string;
 
-    // Deleting Event A must NOT remove poster1 from disk because Event B still references it
+    // Deleting Event A must NOT destroy poster1 because Event B still references it
     const deleteARes = await request(app)
       .delete(`/api/events/${eventAId}`)
       .set('Authorization', `Bearer ${adminToken}`);
     expect(deleteARes.status).toBe(200);
-    await expect(fs.access(poster1DiskPath)).resolves.toBeUndefined();
+    expect(mockDestroy).not.toHaveBeenCalled();
 
-    // Replacing Event B's poster with poster2 must remove now-unused poster1 from disk
+    // Replacing Event B's poster with poster2 must destroy now-unused poster1
     const replaceRes = await request(app)
       .put(`/api/events/${eventBId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ posterUrl: poster2Url });
     expect(replaceRes.status).toBe(200);
-    expect(replaceRes.body.event.posterUrl).toBe(poster2Url);
-    await expect(fs.access(poster1DiskPath)).rejects.toThrow();
-    await expect(fs.access(poster2DiskPath)).resolves.toBeUndefined();
+    expect(mockDestroy).toHaveBeenCalledTimes(1);
+    expect(mockDestroy.mock.calls[0][0]).toMatch(/^eventease\/posters\/[a-zA-Z0-9_-]+$/);
+    expect(mockDestroy.mock.calls[0][1]).toMatchObject({ resource_type: 'image' });
 
-    // Removing poster (posterUrl: null) deletes poster2 from disk and restores null state
+    // Create a booking on Event B so Booking.eventSnapshot.posterUrl references poster2
+    const bookRes = await request(app)
+      .post(`/api/events/${eventBId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 1 });
+    expect(bookRes.status).toBe(201);
+
+    // Removing posterUrl from Event B must NOT destroy poster2 because the Booking snapshot references it
+    mockDestroy.mockClear();
     const removeRes = await request(app)
       .put(`/api/events/${eventBId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ posterUrl: null });
     expect(removeRes.status).toBe(200);
     expect(removeRes.body.event.posterUrl).toBeNull();
-    await expect(fs.access(poster2DiskPath)).rejects.toThrow();
+    expect(mockDestroy).not.toHaveBeenCalled();
+
+    // Direct cleanup guard must never call Cloudinary destroy on external URLs or out-of-folder URLs
+    await deletePosterFileByUrl('https://evil.example/image.jpg');
+    await deletePosterFileByUrl('https://res.cloudinary.com/demo-eventease/image/upload/other-folder/file.jpg');
+    await deletePosterFileByUrl('/uploads/posters/legacy-poster-123.jpg');
+    expect(mockDestroy).not.toHaveBeenCalled();
   });
 });

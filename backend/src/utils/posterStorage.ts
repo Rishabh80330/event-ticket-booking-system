@@ -1,12 +1,19 @@
-import crypto from 'crypto';
-import fs from 'fs/promises';
 import path from 'path';
+import {
+  CLOUDINARY_POSTERS_FOLDER,
+  deleteCloudinaryPosterByPublicId,
+  uploadPosterBufferToCloudinary,
+} from '../config/cloudinary';
 import { BadRequestError } from '../errors/AppError';
 
 export const MAX_POSTER_SIZE_BYTES = 5 * 1024 * 1024;
 export const POSTER_URL_PREFIX = '/uploads/posters/';
 
-const SAFE_POSTER_URL_PATTERN = /^\/uploads\/posters\/[a-zA-Z0-9-]+\.(jpg|png|webp)$/;
+const SAFE_LEGACY_POSTER_URL_PATTERN = /^\/uploads\/posters\/[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp)$/;
+const CLOUDINARY_POSTER_PATH_PATTERN = new RegExp(
+  `^\\/([a-z0-9_-]+)\\/image\\/upload\\/(?:v\\d+\\/)?(${CLOUDINARY_POSTERS_FOLDER}\\/[a-zA-Z0-9_-]+)\\.(jpg|jpeg|png|webp)$`,
+  'i'
+);
 
 export interface DetectedImageFormat {
   ext: 'jpg' | 'png' | 'webp';
@@ -56,8 +63,43 @@ export function detectImageFormat(buffer: Buffer): DetectedImageFormat {
   );
 }
 
+/**
+ * Extracts a validated Cloudinary public_id inside the configured poster folder.
+ * Returns null for non-HTTPS URLs, unrelated hosts, path traversal, or paths outside eventease/posters.
+ */
+export function extractCloudinaryPosterPublicId(value: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return null;
+  }
+
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.hostname.toLowerCase() !== 'res.cloudinary.com' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.search !== '' ||
+    parsed.hash !== ''
+  ) {
+    return null;
+  }
+
+  const match = CLOUDINARY_POSTER_PATH_PATTERN.exec(parsed.pathname);
+  if (!match) {
+    return null;
+  }
+
+  return match[2];
+}
+
 export function isValidUploadedPosterUrl(value: string): boolean {
-  return SAFE_POSTER_URL_PATTERN.test(value);
+  return (
+    extractCloudinaryPosterPublicId(value) !== null ||
+    SAFE_LEGACY_POSTER_URL_PATTERN.test(value)
+  );
 }
 
 export function getPosterUploadDirectory(): string {
@@ -70,37 +112,20 @@ export function getPosterUploadDirectory(): string {
 }
 
 export async function savePosterBuffer(buffer: Buffer): Promise<string> {
-  const { ext } = detectImageFormat(buffer);
-  const postersDir = getPosterUploadDirectory();
-  await fs.mkdir(postersDir, { recursive: true });
-
-  const filename = `${crypto.randomUUID()}.${ext}`;
-  const destinationPath = path.join(postersDir, filename);
-  await fs.writeFile(destinationPath, buffer);
-
-  return `${POSTER_URL_PREFIX}${filename}`;
+  detectImageFormat(buffer);
+  const { secure_url } = await uploadPosterBufferToCloudinary(buffer);
+  return secure_url;
 }
 
 export async function deletePosterFileByUrl(posterUrl: string | null | undefined): Promise<void> {
-  if (!posterUrl || !isValidUploadedPosterUrl(posterUrl)) {
+  if (!posterUrl) {
     return;
   }
 
-  const postersDir = path.resolve(getPosterUploadDirectory());
-  const filename = path.basename(posterUrl);
-  const targetPath = path.resolve(postersDir, filename);
-
-  // Defense-in-depth check ensuring deletions remain confined to the posters directory.
-  if (!targetPath.startsWith(`${postersDir}${path.sep}`)) {
+  const publicId = extractCloudinaryPosterPublicId(posterUrl);
+  if (!publicId) {
     return;
   }
 
-  try {
-    await fs.unlink(targetPath);
-  } catch (error: unknown) {
-    const code = (error as NodeJS.ErrnoException | null)?.code;
-    if (code !== 'ENOENT') {
-      throw error;
-    }
-  }
+  await deleteCloudinaryPosterByPublicId(publicId);
 }

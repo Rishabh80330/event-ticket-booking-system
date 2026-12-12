@@ -121,7 +121,12 @@ async function deletePosterFileIfUnused(
   ]);
 
   if (!stillReferencedByEvent && !stillReferencedByBooking) {
-    await deletePosterFileByUrl(posterUrl);
+    try {
+      await deletePosterFileByUrl(posterUrl);
+    } catch (error) {
+      const safeErrorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`[PosterCleanup] Failed to delete unused poster asset: ${safeErrorName}`);
+    }
   }
 }
 

@@ -18,7 +18,7 @@ It lets authenticated users browse and search upcoming events across Movies, Sta
 ### Admin Features
 - **Role-Protected Admin Dashboard (`/admin`)**: Accessible only to authenticated users with the `admin` role (`AdminRoute` in the frontend and `authorize('admin')` middleware on the backend).
 - **Event CRUD (`POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id`)**: Unique `eventCode` enforcement, future `dateTime` validation, category selection, and edit-form pre-population.
-- **Event Poster Upload (`POST /api/events/poster`)**: Drag-and-drop and file-browse image upload (`.jpg`, `.jpeg`, `.png`, `.webp`, max 5 MB) persisted to local disk (`UPLOAD_DIR`) and served from `/uploads/posters`.
+- **Event Poster Upload (`POST /api/events/poster`)**: Drag-and-drop and file-browse image upload (`.jpg`, `.jpeg`, `.png`, `.webp`, max 5 MB) persisted to **Cloudinary** (`eventease/posters`) with `secure_url` stored in `posterUrl`.
 - **Add Seats (`POST /api/events/:id/add-seats`)**: Positive-integer atomic `$inc` seat capacity expansion without disturbing existing bookings.
 - **Safe CLI Provisioning & Seeding**: Explicit environment-driven scripts for DB connectivity verification (`verify:db`), idempotent admin creation (`seed:admin`), safe admin password reset (`reset:admin-password`), and idempotent fictional demo event seeding (`seed:demo`).
 
@@ -28,7 +28,7 @@ It lets authenticated users browse and search upcoming events across Movies, Sta
 
 | Layer | Technologies |
 | --- | --- |
-| **Backend Runtime & API** | Node.js, TypeScript (`5.8.2`), Express (`4.21.2`), CORS (`2.8.5`), Multer (`2.5.0`) |
+| **Backend Runtime & API** | Node.js, TypeScript (`5.8.2`), Express (`4.21.2`), CORS (`2.8.5`), Multer (`2.5.0`), Cloudinary (`2.11.0`) |
 | **Database & ODM** | MongoDB Atlas (replica set supporting multi-document transactions), Mongoose (`9.13.4`) |
 | **Authentication & Security** | `jsonwebtoken` (`9.0.3`), `bcryptjs` (`3.0.3`), explicit `CORS_ORIGIN` allowlist |
 | **Backend Testing** | Jest (`29.7.0`), `ts-jest` (`29.2.6`), Supertest (`7.0.0`), `tsx` (`4.19.3`) |
@@ -45,7 +45,7 @@ The backend follows a layered **Routes → Middleware → Controllers → Servic
 event-ticket-booking-system/
 ├── backend/
 │   ├── src/
-│   │   ├── config/          # MongoDB connection guards (db.ts) & CORS allowlist (cors.ts)
+│   │   ├── config/          # MongoDB guards (db.ts), CORS allowlist (cors.ts), Cloudinary (cloudinary.ts)
 │   │   ├── constants/       # Role & booking status constants
 │   │   ├── controllers/     # Express request/response handlers (auth, events, bookings)
 │   │   ├── errors/          # Typed AppError subclasses
@@ -56,7 +56,7 @@ event-ticket-booking-system/
 │   │   ├── services/        # Business logic & MongoDB transactions
 │   │   ├── utils/           # asyncHandler, jwt helpers, mongoErrors, posterStorage
 │   │   ├── validators/      # Strict request validation functions
-│   │   ├── app.ts           # Express app factory & static /uploads/posters serving
+│   │   ├── app.ts           # Express app factory & API / legacy static asset route wiring
 │   │   └── server.ts        # Database connection & HTTP server entrypoint
 │   ├── tests/
 │   │   ├── integration/     # Supertest + MongoDB integration suites
@@ -119,7 +119,10 @@ Configure `backend/.env` by copying `backend/.env.example` and supplying your At
 | `ADMIN_NAME` | Full name used only when running `npm run seed:admin`. |
 | `ADMIN_EMAIL` | Admin email used by `npm run seed:admin` (and optionally `npm run reset:admin-password`). |
 | `ADMIN_PASSWORD` | Initial admin password used only when running `npm run seed:admin`. |
-| `UPLOAD_DIR` | Local directory for uploaded event posters (defaults to `./uploads` relative to `backend/`). |
+| `UPLOAD_DIR` | Optional legacy local directory fallback for previously uploaded `/uploads/posters` paths. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for persistent event poster uploads (`eventease/posters`). |
+| `CLOUDINARY_API_KEY` | Cloudinary API key used by the backend uploader and cleanup service. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret used by the backend uploader and cleanup service. |
 
 *(Note: `npm run reset:admin-password` uses `ADMIN_EMAIL` and a temporary `ADMIN_NEW_PASSWORD` environment variable; set it inline for that one-time command rather than storing it permanently in `.env`.)*
 
@@ -146,6 +149,16 @@ Edit `backend/.env` using the variable names listed above, then verify your Mong
 ```bash
 npm run verify:db
 ```
+
+#### Cloudinary Poster Storage Setup
+
+Admin poster uploads (`POST /api/events/poster`) stream validated JPG, PNG, and WebP buffers (up to 5 MB, checked via magic bytes) directly to **Cloudinary** inside the `eventease/posters` folder and persist the resulting HTTPS `secure_url` on `Event` and `Booking.eventSnapshot` documents. Add your Cloudinary account credentials to `backend/.env` using the placeholder keys from `backend/.env.example`:
+
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+
+Never commit `backend/.env` or hardcode Cloudinary secrets in source files. Unused Cloudinary poster assets are deleted safely using validated `public_id` extraction restricted to `eventease/posters` only after confirming no `Event` or `Booking` snapshot references the URL.
 
 ### 2. Frontend Setup
 
