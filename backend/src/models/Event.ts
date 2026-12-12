@@ -8,6 +8,7 @@ export interface IEvent extends Document {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  posterUrl?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -59,6 +60,11 @@ const eventSchema = new Schema<IEvent>(
         validator: (value: number) => Number.isInteger(value),
         message: 'seatsAvailable must be a whole integer.',
       },
+    },
+    posterUrl: {
+      type: String,
+      trim: true,
+      default: null,
     },
   },
   {

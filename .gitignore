@@ -29,3 +29,7 @@ Thumbs.db
 
 # Submission bundles
 *.bundle
+
+# Local uploaded assets
+uploads/
+uploads_test/

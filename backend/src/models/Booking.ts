@@ -8,6 +8,7 @@ export interface IEventSnapshot {
   category: string;
   dateTime: Date;
   ticketPrice: number;
+  posterUrl?: string | null;
 }
 
 export interface IBooking extends Document {
@@ -36,6 +37,7 @@ const eventSnapshotSchema = new Schema<IEventSnapshot>(
     category: { type: String, required: true },
     dateTime: { type: Date, required: true },
     ticketPrice: { type: Number, required: true, min: 0 },
+    posterUrl: { type: String, default: null },
   },
   { _id: false }
 );

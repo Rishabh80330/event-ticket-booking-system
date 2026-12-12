@@ -6,8 +6,14 @@ import {
   listUpcomingEvents,
   searchUpcomingEvents,
   updateEvent as updateEventService,
+  uploadPoster as uploadPosterService,
 } from '../services/eventService';
 import { asyncHandler } from '../utils/asyncHandler';
+
+export const uploadEventPoster = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+  const result = await uploadPosterService(req.file);
+  res.status(201).json(result);
+});
 
 export const createEvent = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   const event = await createEventService(req.body);

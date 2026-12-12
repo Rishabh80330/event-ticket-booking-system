@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
 import { BOOKING_STATUS } from '../constants/bookingStatus';
-import { ConflictError, NotFoundError } from '../errors/AppError';
+import { BadRequestError, ConflictError, NotFoundError } from '../errors/AppError';
 import Booking from '../models/Booking';
 import Event, { IEvent } from '../models/Event';
 import { isMongoDuplicateKeyError } from '../utils/mongoErrors';
+import { deletePosterFileByUrl, savePosterBuffer } from '../utils/posterStorage';
 import {
   EventSearchFilters,
   validateAddSeatsInput,
@@ -24,6 +25,7 @@ export interface EventDto {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  posterUrl: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +40,7 @@ function toEventDto(event: IEvent): EventDto {
     dateTime: event.dateTime,
     ticketPrice: event.ticketPrice,
     seatsAvailable: event.seatsAvailable,
+    posterUrl: event.posterUrl ?? null,
     createdAt: event.createdAt,
     updatedAt: event.updatedAt,
   };
@@ -99,6 +102,38 @@ function buildSearchQuery(filters: EventSearchFilters, now: Date): Record<string
   return mongoQuery;
 }
 
+async function deletePosterFileIfUnused(
+  posterUrl: string | null | undefined,
+  excludeEventId?: mongoose.Types.ObjectId
+): Promise<void> {
+  if (!posterUrl) {
+    return;
+  }
+
+  const [stillReferencedByEvent, stillReferencedByBooking] = await Promise.all([
+    Event.exists({
+      posterUrl,
+      ...(excludeEventId ? { _id: { $ne: excludeEventId } } : {}),
+    }),
+    Booking.exists({
+      'eventSnapshot.posterUrl': posterUrl,
+    }),
+  ]);
+
+  if (!stillReferencedByEvent && !stillReferencedByBooking) {
+    await deletePosterFileByUrl(posterUrl);
+  }
+}
+
+export async function uploadPoster(file?: Express.Multer.File): Promise<{ posterUrl: string }> {
+  if (!file) {
+    throw new BadRequestError('Poster image file is required.');
+  }
+
+  const posterUrl = await savePosterBuffer(file.buffer);
+  return { posterUrl };
+}
+
 export async function createEvent(payload: unknown): Promise<EventDto> {
   const input = validateCreateEventInput(payload);
   await ensureUniqueEventCode(input.eventCode);
@@ -140,6 +175,8 @@ export async function updateEvent(id: string, payload: unknown): Promise<EventDt
     await ensureUniqueEventCode(updates.eventCode, existing._id);
   }
 
+  const previousPosterUrl = existing.posterUrl ?? null;
+
   try {
     const updated = await Event.findByIdAndUpdate(
       eventId,
@@ -149,6 +186,14 @@ export async function updateEvent(id: string, payload: unknown): Promise<EventDt
 
     if (!updated) {
       throw new NotFoundError('Event not found.');
+    }
+
+    if (
+      updates.posterUrl !== undefined &&
+      previousPosterUrl &&
+      previousPosterUrl !== (updated.posterUrl ?? null)
+    ) {
+      await deletePosterFileIfUnused(previousPosterUrl, updated._id);
     }
 
     return toEventDto(updated);
@@ -184,6 +229,8 @@ export async function deleteEvent(id: string): Promise<void> {
   if (!deleted) {
     throw new NotFoundError('Event not found.');
   }
+
+  await deletePosterFileIfUnused(existing.posterUrl, existing._id);
 }
 
 export async function addSeatsToEvent(rawEventId: string, payload: unknown): Promise<EventDto> {

@@ -33,6 +33,7 @@ function buildEventSnapshot(source: IEventSnapshot): IEventSnapshot {
     category: source.category,
     dateTime: source.dateTime,
     ticketPrice: source.ticketPrice,
+    posterUrl: source.posterUrl ?? null,
   };
 }
 

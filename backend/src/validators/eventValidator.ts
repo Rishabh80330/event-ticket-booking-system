@@ -1,4 +1,5 @@
 import { BadRequestError } from '../errors/AppError';
+import { isValidUploadedPosterUrl } from '../utils/posterStorage';
 import {
   assertJsonObject,
   parsePositiveInteger,
@@ -13,6 +14,7 @@ export interface CreateEventInput {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  posterUrl?: string | null;
 }
 
 export type UpdateEventInput = Partial<CreateEventInput>;
@@ -73,12 +75,40 @@ function parseSeatsAvailable(value: unknown): number {
   return value;
 }
 
+function parseOptionalPosterUrl(value: unknown): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === null) {
+    return null;
+  }
+
+  if (typeof value !== 'string') {
+    throw new BadRequestError('posterUrl must be a string path or null.');
+  }
+
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  if (!isValidUploadedPosterUrl(trimmed)) {
+    throw new BadRequestError(
+      'posterUrl must reference an uploaded JPG, PNG, or WebP poster asset.'
+    );
+  }
+
+  return trimmed;
+}
+
 export function validateEventId(id: string): string {
   return validateObjectId(id, 'event');
 }
 
 export function validateCreateEventInput(payload: unknown): CreateEventInput {
   const record = assertJsonObject(payload);
+  const posterUrl = parseOptionalPosterUrl(record.posterUrl);
 
   return {
     eventCode: parseRequiredString(record.eventCode, 'eventCode').toUpperCase(),
@@ -88,6 +118,7 @@ export function validateCreateEventInput(payload: unknown): CreateEventInput {
     dateTime: parseFutureDate(record.dateTime),
     ticketPrice: parseTicketPrice(record.ticketPrice),
     seatsAvailable: parseSeatsAvailable(record.seatsAvailable),
+    ...(posterUrl !== undefined ? { posterUrl } : {}),
   };
 }
 
@@ -115,6 +146,9 @@ export function validateUpdateEventInput(payload: unknown): UpdateEventInput {
   }
   if (record.seatsAvailable !== undefined) {
     updates.seatsAvailable = parseSeatsAvailable(record.seatsAvailable);
+  }
+  if (record.posterUrl !== undefined) {
+    updates.posterUrl = parseOptionalPosterUrl(record.posterUrl);
   }
 
   if (Object.keys(updates).length === 0) {
