@@ -56,7 +56,7 @@ event-ticket-booking-system/
 │   │   ├── services/        # Business logic & MongoDB transactions
 │   │   ├── utils/           # asyncHandler, jwt helpers, mongoErrors, posterStorage
 │   │   ├── validators/      # Strict request validation functions
-│   │   ├── app.ts           # Express app factory & API / legacy static asset route wiring
+│   │   ├── app.ts           # Express app factory, /api/health & API/legacy route wiring
 │   │   └── server.ts        # Database connection & HTTP server entrypoint
 │   ├── tests/
 │   │   ├── integration/     # Supertest + MongoDB integration suites
@@ -85,6 +85,7 @@ event-ticket-booking-system/
 │   ├── .env.example
 │   ├── index.html
 │   ├── package.json
+│   ├── vercel.json          # Vercel SPA catch-all rewrite to /index.html
 │   └── vite.config.ts
 ├── docs/
 │   └── screenshots/         # Application UI screenshots referenced below
@@ -232,6 +233,11 @@ cd frontend
 npm run build
 npm run preview
 ```
+
+#### Production Deployment Notes (Render & Vercel)
+
+- **Backend Health Check (`GET /api/health`):** `backend/src/app.ts` exposes `GET /api/health`, returning HTTP `200` with `{ "status": "ok", "service": "eventease-api" }` and no sensitive environment or database details. Configure `/api/health` as the Render health check path.
+- **Vercel SPA Routing (`frontend/vercel.json`):** `frontend/vercel.json` configures a catch-all rewrite (`/(.*)` → `/index.html`) so React Router routes (`/events`, `/events/:id`, `/bookings`, `/admin`, `/login`, `/register`) work on direct navigation and browser refresh. Set `VITE_API_BASE_URL` in Vercel and matching `CORS_ORIGIN` in Render.
 
 ---
 

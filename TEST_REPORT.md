@@ -7,18 +7,18 @@
 
 ## Executive Summary
 
-All automated backend and frontend verification checks ran against the latest repository state on **12 December 2026** and **passed with zero failures and zero skipped tests**:
+All automated backend checks ran against the latest repository state on **12 December 2026** and **passed with zero failures and zero skipped tests** (frontend checks below remain unchanged from the earlier 12 December 2026 run and were not re-executed in this deployment-fix step):
 
 | Check | Command | Result | Suites / Files | Tests | Duration | Target / Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Backend TypeScript Check** | `cd backend && npm run typecheck` | PASS (exit 0) | — | — | — | `tsc -p tsconfig.test.json --noEmit` |
-| **Backend Jest Suite** | `cd backend && npm test -- --runInBand` | PASS (exit 0) | 12 / 12 passed | 94 / 94 passed (0 failed, 0 skipped) | 56.835 s | MongoDB Atlas `eventease_test` (Cloudinary SDK mocked) |
+| **Backend Jest Suite** | `cd backend && npm test -- --runInBand` | PASS (exit 0) | 12 / 12 passed | 95 / 95 passed (0 failed, 0 skipped) | 66.847 s | MongoDB Atlas `eventease_test` (Cloudinary SDK mocked) |
 | **Backend Production Build** | `cd backend && npm run build` | PASS (exit 0) | — | — | — | `tsc` |
-| **Frontend TypeScript Check** | `cd frontend && npm run typecheck` | PASS (exit 0) | — | — | — | `tsc -b --noEmit` |
-| **Frontend Production Build** | `cd frontend && npm run build` | PASS (exit 0) | — | — | 3.27 s | Vite `6.4.6`, 2,286 modules transformed |
-| **Frontend Vitest Suite** | `cd frontend && npm test -- --run` | PASS (exit 0) | 27 / 27 passed | 163 / 163 passed (0 failed, 0 skipped) | 25.44 s | Vitest (`jsdom`) |
+| **Frontend TypeScript Check** | `cd frontend && npm run typecheck` | PASS (exit 0) | — | — | — | `tsc -b --noEmit` (earlier 12 Dec 2026 run) |
+| **Frontend Production Build** | `cd frontend && npm run build` | PASS (exit 0) | — | — | 3.27 s | Vite `6.4.6`, 2,286 modules transformed (earlier 12 Dec 2026 run) |
+| **Frontend Vitest Suite** | `cd frontend && npm test -- --run` | PASS (exit 0) | 27 / 27 passed | 163 / 163 passed (0 failed, 0 skipped) | 25.44 s | Vitest (`jsdom`, earlier 12 Dec 2026 run) |
 
-> **Combined Automated Test Count:** **257 passed / 257 total** (94 backend Jest + 163 frontend Vitest), **0 failed**, **0 skipped**.
+> **Combined Automated Test Count:** **258 passed / 258 total** (95 backend Jest + 163 earlier frontend Vitest), **0 failed**, **0 skipped**.
 
 ---
 
@@ -38,13 +38,13 @@ Executed from `backend/` using `npm test -- --runInBand` against `eventease_test
 
 ```text
 Test Suites: 12 passed, 12 total
-Tests:       94 passed, 94 total
+Tests:       95 passed, 95 total
 Snapshots:   0 total
-Time:        56.835 s
+Time:        66.847 s
 ```
 
 #### Backend Suites Covered
-1. `tests/setup.test.ts` — Test harness and safety guard checks (`eventease_test`).
+1. `tests/setup.test.ts` — Test harness, `GET /api/health` (`HTTP 200`, `{ status: "ok", service: "eventease-api" }`), and 404 probe checks.
 2. `tests/integration/cors.test.ts` — Explicit `CORS_ORIGIN` allowlist, preflight `OPTIONS`, missing origin, and production fail-closed checks.
 3. `tests/integration/auth.register.test.ts` — User registration, email normalization, duplicate email `409`, bcrypt hashing, and forced `user` role.
 4. `tests/integration/auth.login.test.ts` — Login validation, password verification, JWT claims/expiration, and unauthorized handling.
@@ -137,7 +137,8 @@ Test Files  27 passed (27)
 - **Integration & Upload Validation:** Cloudinary SDK (`cloudinary@2.11.0`) streams validated poster buffers into `eventease/posters` (`resource_type: 'image'`, unique public IDs), enforcing a 5 MB limit and JPEG, PNG, and WebP magic-byte verification.
 - **Credential & URL Safety:** Cloudinary credentials (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) are loaded from environment variables without logging. Backend utilities return and validate HTTPS `res.cloudinary.com` `secure_url` values and extract `public_id` paths strictly confined to `eventease/posters`.
 - **Safe Asset Lifecycle:** Deletion is restricted to validated Cloudinary poster public IDs only after confirming no other `Event` or `Booking.eventSnapshot.posterUrl` references the URL. Cleanup failures are caught cleanly so event update and delete operations never fail after database persistence.
-- **Automated & Manual Verification:** Automated Cloudinary upload, validation, and lifecycle checks pass inside the 94 backend Jest tests (with the Cloudinary SDK mocked). Manual local verification also confirmed end-to-end poster upload, image persistence after browser refresh, poster replacement, and event deletion.
+- **Automated & Manual Verification:** Automated Cloudinary upload, validation, and lifecycle checks pass inside the 95 backend Jest tests (with the Cloudinary SDK mocked). Manual local verification also confirmed end-to-end poster upload, image persistence after browser refresh, poster replacement, and event deletion.
+- **Production Deployment Configuration Verification:** Verified `GET /api/health` returns `HTTP 200` with `{ status: "ok", service: "eventease-api" }` without exposing credentials or internal details, and validated `frontend/vercel.json` as valid JSON providing a catch-all SPA rewrite to `/index.html`.
 
 ---
 

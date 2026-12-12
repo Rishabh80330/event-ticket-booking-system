@@ -29,6 +29,13 @@ export function createApp(): Express {
     res.status(404).json({ message: 'Poster asset not found.' });
   });
 
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.status(200).json({
+      status: 'ok',
+      service: 'eventease-api',
+    });
+  });
+
   app.use('/api/auth', authRoutes);
   app.use('/api/events', eventRoutes);
   app.use('/api/bookings', bookingRoutes);
