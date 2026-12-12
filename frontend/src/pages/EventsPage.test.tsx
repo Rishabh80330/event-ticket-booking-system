@@ -527,4 +527,50 @@ describe('EventsPage', () => {
     const [thirdUrl] = fetchMock.mock.calls[2] as [string, RequestInit];
     expect(thirdUrl).toMatch(/\/api\/events$/);
   });
+
+  it('renders interactive quick category filter pills synced with URL params and shows real result counts', async () => {
+    signInTestUser();
+    const user = userEvent.setup();
+
+    const comedyEvent = {
+      id: 'evt-cm-1',
+      eventCode: 'DEMO-CM-2026A',
+      name: 'Late Night Crowdwork Club — Demo Comedy Special',
+      venue: 'The Habitat Studios, Khar, Mumbai',
+      category: 'comedy',
+      dateTime: futureIso(9),
+      ticketPrice: 699,
+      seatsAvailable: 9,
+      createdAt: futureIso(-1),
+      updatedAt: futureIso(-1),
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: [sampleEvents[0], comedyEvent] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: [comedyEvent] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderEventsRoute('/events');
+    expect(await screen.findByText(/showing 2 upcoming events/i)).toBeInTheDocument();
+
+    const quickNav = screen.getByRole('navigation', { name: /quick category filters/i });
+    const comedyPill = within(quickNav).getByRole('button', { name: /stand-up comedy/i });
+    await user.click(comedyPill);
+
+    expect(await screen.findByText(/showing 1 upcoming event/i)).toBeInTheDocument();
+    expect(screen.getByText('Late Night Crowdwork Club — Demo Comedy Special')).toBeInTheDocument();
+    const [filteredUrl] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(new URL(filteredUrl).searchParams.get('category')).toBe('comedy');
+  });
 });

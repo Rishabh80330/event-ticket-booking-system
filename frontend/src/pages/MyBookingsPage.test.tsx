@@ -548,4 +548,35 @@ describe('MyBookingsPage', () => {
     await Promise.resolve();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('displays derived booking summary counts and event artwork thumbnail on each ticket card', async () => {
+    signInTestUser();
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          bookings: [confirmedUpcomingBooking, alreadyCancelledBooking],
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderMyBookingsRoute();
+
+    const summaryRegion = await screen.findByRole('region', { name: /booking summary/i });
+    expect(within(summaryRegion).getByText(/total reservations/i)).toBeInTheDocument();
+    expect(within(summaryRegion).getByText('2')).toBeInTheDocument();
+    expect(within(summaryRegion).getByText(/1 confirmed/i)).toBeInTheDocument();
+    expect(within(summaryRegion).getByText(/1 cancelled/i)).toBeInTheDocument();
+
+    const firstCard = screen.getByText('Karan Aujla — Demo Concert').closest('article')!;
+    const thumb = within(firstCard).getByRole('img', {
+      name: /Karan Aujla — Demo Concert/i,
+    });
+    expect(thumb.tagName).toBe('IMG');
+  });
 });

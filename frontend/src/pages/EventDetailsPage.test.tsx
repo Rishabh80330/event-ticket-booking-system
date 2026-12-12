@@ -680,4 +680,33 @@ describe('EventDetailsPage', () => {
     expect(qtyInput).toHaveAttribute('aria-describedby', 'booking-error-alert');
     expect(document.getElementById('booking-error-alert')).toHaveAttribute('role', 'alert');
   });
+
+  it('displays fictional demo showcase notice and readable category label for DEMO-* listings', async () => {
+    signInTestUser();
+
+    const demoComedyEvent: EventDto = {
+      ...sampleUpcomingEvent,
+      id: 'evt-cm-1',
+      eventCode: 'DEMO-CM-2026A',
+      name: 'Late Night Crowdwork Club — Demo Comedy Special',
+      venue: 'The Habitat Studios, Khar, Mumbai',
+      category: 'comedy',
+      ticketPrice: 699,
+      seatsAvailable: 9,
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ events: [demoComedyEvent] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderEventDetailsRoute('/events/evt-cm-1');
+
+    expect(await screen.findByRole('heading', { name: demoComedyEvent.name })).toBeInTheDocument();
+    expect(screen.getByText('Stand-up Comedy')).toBeInTheDocument();
+    expect(screen.getByText(/fictional demo showcase/i)).toBeInTheDocument();
+  });
 });

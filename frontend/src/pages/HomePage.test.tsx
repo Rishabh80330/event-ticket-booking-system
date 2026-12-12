@@ -397,4 +397,135 @@ describe('HomePage', () => {
     );
     await Promise.resolve();
   });
+
+  it('renders dedicated Now Showing movies (portrait), Stand-up Comedy, Concerts, and Theatre/Sports/Conferences sections cleanly', async () => {
+    signInTestUser();
+
+    const richEvents: EventDto[] = [
+      {
+        id: 'mv-1',
+        eventCode: 'DEMO-MV-2026A',
+        name: 'Monsoon Meridian (IMAX) — Demo Screening',
+        venue: 'PVR ICON, Phoenix Palladium, Mumbai',
+        category: 'movies',
+        dateTime: futureIso(4),
+        ticketPrice: 450,
+        seatsAvailable: 12,
+        createdAt: pastIso(2),
+        updatedAt: pastIso(1),
+      },
+      {
+        id: 'cm-1',
+        eventCode: 'DEMO-CM-2026A',
+        name: 'Late Night Crowdwork Club — Demo Comedy Special',
+        venue: 'The Habitat Studios, Khar, Mumbai',
+        category: 'comedy',
+        dateTime: futureIso(6),
+        ticketPrice: 699,
+        seatsAvailable: 9,
+        createdAt: pastIso(2),
+        updatedAt: pastIso(1),
+      },
+      ...sampleEvents,
+    ];
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ events: richEvents }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderHomeRoute('/');
+
+    const heroRegion = await screen.findByRole('region', { name: /featured spotlight/i });
+    expect(heroRegion.className).toMatch(/bg-slate-900/);
+
+    const categoryRegion = screen.getByRole('region', { name: /browse by category/i });
+    expect(within(categoryRegion).getByRole('link', { name: /movies/i })).toHaveAttribute(
+      'href',
+      '/events?category=movies'
+    );
+    expect(within(categoryRegion).getByRole('link', { name: /stand-up comedy/i })).toHaveAttribute(
+      'href',
+      '/events?category=comedy'
+    );
+
+    const moviesRegion = screen.getByRole('region', { name: /now showing/i });
+    expect(within(moviesRegion).getByText('Monsoon Meridian (IMAX) — Demo Screening')).toBeInTheDocument();
+    expect(moviesRegion.querySelector('.aspect-\\[2\\/3\\]')).not.toBeNull();
+    expect(within(moviesRegion).getByRole('link', { name: /view all/i })).toHaveAttribute(
+      'href',
+      '/events?category=movies'
+    );
+
+    const comedyRegion = screen.getByRole('region', { name: /stand-up comedy/i });
+    expect(within(comedyRegion).getByText('Late Night Crowdwork Club — Demo Comedy Special')).toBeInTheDocument();
+    expect(within(comedyRegion).getByRole('link', { name: /view all/i })).toHaveAttribute(
+      'href',
+      '/events?category=comedy'
+    );
+
+    const concertsRegion = screen.getByRole('region', { name: /concerts & live music|live concerts/i });
+    expect(within(concertsRegion).getByText('Karan Aujla — Demo Concert')).toBeInTheDocument();
+    expect(within(concertsRegion).getByRole('link', { name: /view all/i })).toHaveAttribute(
+      'href',
+      '/events?category=concert'
+    );
+
+    expect(screen.getByRole('region', { name: /^theatre/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /^sports/i })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /^conferences/i })).toBeInTheDocument();
+  });
+
+  it('shows honest 0-event discovery links for Theatre, Sports, and Conferences when only movies, comedy, and concerts exist', async () => {
+    signInTestUser();
+
+    const nineShowcaseEvents: EventDto[] = [
+      {
+        id: 'mv-1',
+        eventCode: 'DEMO-MV-2026A',
+        name: 'Monsoon Meridian (IMAX) — Demo Screening',
+        venue: 'PVR ICON, Mumbai',
+        category: 'movies',
+        dateTime: futureIso(7),
+        ticketPrice: 450,
+        seatsAvailable: 12,
+        createdAt: pastIso(1),
+        updatedAt: pastIso(1),
+      },
+      {
+        id: 'cm-1',
+        eventCode: 'DEMO-CM-2026A',
+        name: 'Late Night Crowdwork Club — Demo Comedy Special',
+        venue: 'The Habitat Studios, Mumbai',
+        category: 'comedy',
+        dateTime: futureIso(9),
+        ticketPrice: 699,
+        seatsAvailable: 9,
+        createdAt: pastIso(1),
+        updatedAt: pastIso(1),
+      },
+      sampleEvents[2],
+    ];
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ events: nineShowcaseEvents }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderHomeRoute('/');
+
+    const theatreSection = await screen.findByRole('region', { name: /^theatre/i });
+    const sportsSection = screen.getByRole('region', { name: /^sports/i });
+    const confSection = screen.getByRole('region', { name: /^conferences/i });
+
+    expect(within(theatreSection).getByText(/no upcoming.*scheduled|0 upcoming/i)).toBeInTheDocument();
+    expect(within(sportsSection).getByText(/no upcoming.*scheduled|0 upcoming/i)).toBeInTheDocument();
+    expect(within(confSection).getByText(/no upcoming.*scheduled|0 upcoming/i)).toBeInTheDocument();
+  });
 });

@@ -124,4 +124,22 @@ describe('EventCard booking navigation', () => {
 
     expect(screen.getByRole('button', { name: /book/i })).toBeDisabled();
   });
+
+  it('supports portrait poster framing for movie cards and displays demo showcase disclosure', () => {
+    const demoMovie: EventDto = {
+      ...sampleDemoEvent,
+      id: 'evt-mv-1',
+      eventCode: 'DEMO-MV-2026A',
+      name: 'Monsoon Meridian (IMAX) — Demo Screening',
+      category: 'movies',
+      ticketPrice: 450,
+    };
+
+    const { container, rerender } = render(<EventCard event={demoMovie} aspectRatio="portrait" />);
+    expect(container.querySelector('.aspect-\\[2\\/3\\]')).not.toBeNull();
+    expect(screen.getByText(/demo/i, { selector: 'span' })).toBeInTheDocument();
+
+    rerender(<EventCard event={sampleDemoEvent} />);
+    expect(container.querySelector('.aspect-\\[16\\/9\\]')).not.toBeNull();
+  });
 });

@@ -601,4 +601,67 @@ describe('AdminDashboardPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Forbidden: admin role required.');
     expect(within(card).getByText(/130 seats left/i)).toBeInTheDocument();
   });
+
+  it('displays derived catalog KPI metrics, event artwork thumbnails, and supports creating movie or comedy events', async () => {
+    signInAs('admin');
+    const user = userEvent.setup();
+
+    const movieEvent: EventDto = {
+      id: 'evt-mv-new',
+      eventCode: 'DEMO-MV-2026A',
+      name: 'Monsoon Meridian (IMAX) — Demo Screening',
+      venue: 'PVR ICON, Mumbai',
+      category: 'movies',
+      dateTime: futureIso(14),
+      ticketPrice: 450,
+      seatsAvailable: 50,
+      createdAt: pastIso(1),
+      updatedAt: pastIso(1),
+    };
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ events: existingEvents }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ event: movieEvent }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderAdminRoute();
+
+    const kpiRegion = await screen.findByRole('region', { name: /catalog overview/i });
+    expect(within(kpiRegion).getByText(/upcoming events/i)).toBeInTheDocument();
+    expect(within(kpiRegion).getByText(/open seats/i)).toBeInTheDocument();
+    expect(within(kpiRegion).getByText('160')).toBeInTheDocument();
+
+    const firstCard = screen.getByText('Karan Aujla — Demo Concert').closest('article')!;
+    expect(
+      within(firstCard).getByRole('img', { name: /Karan Aujla — Demo Concert/i }).tagName
+    ).toBe('IMG');
+
+    await user.click(screen.getByRole('button', { name: /create event/i }));
+    const categorySelect = screen.getByLabelText(/category/i) as HTMLSelectElement;
+    expect(
+      Array.from(categorySelect.options).map((option) => option.value)
+    ).toEqual(['movies', 'comedy', 'concert', 'theatre', 'sports', 'conference']);
+
+    await user.type(screen.getByLabelText(/event code/i), 'DEMO-MV-2026A');
+    await user.type(screen.getByLabelText(/event name/i), movieEvent.name);
+    await user.type(screen.getByLabelText(/venue/i), movieEvent.venue);
+    await user.selectOptions(categorySelect, 'movies');
+    await user.type(screen.getByLabelText(/date & time/i), '2027-06-15T19:00');
+    await user.type(screen.getByLabelText(/ticket price/i), '450');
+    await user.type(screen.getByLabelText(/seats available/i), '50');
+    await user.click(screen.getByRole('button', { name: /publish event/i }));
+
+    expect(await within(kpiRegion).findByText('210')).toBeInTheDocument();
+  });
 });

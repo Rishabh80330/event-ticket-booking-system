@@ -94,4 +94,61 @@ describe('homeCuration utilities', () => {
       theatre: 1,
     });
   });
+
+  it('groups upcoming events chronologically into dedicated category shelves case-insensitively', () => {
+    const movieLate = makeEvent({
+      id: 'mv-2',
+      eventCode: 'DEMO-MV-2026B',
+      name: 'Midnight Metro Chronicles — Demo Premiere',
+      category: 'Movies',
+      dateTime: new Date(NOW_MS + 12 * 86_400_000).toISOString(),
+    });
+    const movieEarly = makeEvent({
+      id: 'mv-1',
+      eventCode: 'DEMO-MV-2026A',
+      name: 'Monsoon Meridian (IMAX) — Demo Screening',
+      category: 'movies',
+      dateTime: new Date(NOW_MS + 6 * 86_400_000).toISOString(),
+    });
+    const comedy = makeEvent({
+      id: 'cm-1',
+      eventCode: 'DEMO-CM-2026A',
+      name: 'Late Night Crowdwork Club — Demo Comedy Special',
+      category: ' COMEDY ',
+      dateTime: new Date(NOW_MS + 8 * 86_400_000).toISOString(),
+    });
+    const concert = makeEvent({
+      id: 'cn-1',
+      eventCode: 'DEMO-KA-2026',
+      category: 'concert',
+      dateTime: new Date(NOW_MS + 7 * 86_400_000).toISOString(),
+    });
+    const theatre = makeEvent({
+      id: 'th-1',
+      category: 'theatre',
+      dateTime: new Date(NOW_MS + 9 * 86_400_000).toISOString(),
+    });
+    const sports = makeEvent({
+      id: 'sp-1',
+      category: 'sports',
+      dateTime: new Date(NOW_MS + 10 * 86_400_000).toISOString(),
+    });
+    const conference = makeEvent({
+      id: 'cf-1',
+      category: 'conference',
+      dateTime: new Date(NOW_MS + 11 * 86_400_000).toISOString(),
+    });
+
+    const curated = curateHomeEvents(
+      [movieLate, conference, sports, comedy, theatre, movieEarly, concert],
+      NOW_MS
+    );
+
+    expect(curated.movieEvents.map((event) => event.id)).toEqual(['mv-1', 'mv-2']);
+    expect(curated.comedyEvents.map((event) => event.id)).toEqual(['cm-1']);
+    expect(curated.concertEvents.map((event) => event.id)).toEqual(['cn-1']);
+    expect(curated.theatreEvents.map((event) => event.id)).toEqual(['th-1']);
+    expect(curated.sportsEvents.map((event) => event.id)).toEqual(['sp-1']);
+    expect(curated.conferenceEvents.map((event) => event.id)).toEqual(['cf-1']);
+  });
 });
